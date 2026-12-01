@@ -4,46 +4,13 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import DatePickerModal from './DatePickerModal'
 import { isClosedDate, closureNotice } from '@/lib/closed-days'
+import { DEFAULT_COUNTRY_ISO, countryGroups, countryLabel, dialForIso } from '@/lib/country-codes'
 
 declare global {
   interface Window {
     dataLayer?: Record<string, unknown>[]
   }
 }
-
-const countryCodes = [
-  { value: '+506', label: '🇨🇷 +506' },
-  { value: '+1', label: '🇺🇸 +1' },
-  { value: '+1-CA', label: '🇨🇦 +1' },
-  { value: '+52', label: '🇲🇽 +52' },
-  { value: '+55', label: '🇧🇷 +55' },
-  { value: '+57', label: '🇨🇴 +57' },
-  { value: '+54', label: '🇦🇷 +54' },
-  { value: '+56', label: '🇨🇱 +56' },
-  { value: '+507', label: '🇵🇦 +507' },
-  { value: '+503', label: '🇸🇻 +503' },
-  { value: '+502', label: '🇬🇹 +502' },
-  { value: '+504', label: '🇭🇳 +504' },
-  { value: '+505', label: '🇳🇮 +505' },
-  { value: '+593', label: '🇪🇨 +593' },
-  { value: '+591', label: '🇧🇴 +591' },
-  { value: '+595', label: '🇵🇾 +595' },
-  { value: '+598', label: '🇺🇾 +598' },
-  { value: '+58', label: '🇻🇪 +58' },
-  { value: '+34', label: '🇪🇸 +34' },
-  { value: '+44', label: '🇬🇧 +44' },
-  { value: '+49', label: '🇩🇪 +49' },
-  { value: '+33', label: '🇫🇷 +33' },
-  { value: '+39', label: '🇮🇹 +39' },
-  { value: '+31', label: '🇳🇱 +31' },
-  { value: '+61', label: '🇦🇺 +61' },
-  { value: '+64', label: '🇳🇿 +64' },
-  { value: '+81', label: '🇯🇵 +81' },
-  { value: '+82', label: '🇰🇷 +82' },
-  { value: '+86', label: '🇨🇳 +86' },
-  { value: '+91', label: '🇮🇳 +91' },
-  { value: '+972', label: '🇮🇱 +972' },
-]
 
 const timeOptions = [
   '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM',
@@ -57,7 +24,7 @@ const partySizes = ['1-2', '3-4', '5-6', '7-8', '9+']
 interface FormState {
   name: string
   email: string
-  phoneCode: string
+  country: string // ISO 3166-1 alpha-2 of the phone selector (unique, unlike the dial code)
   phone: string
   date: string
   time: string
@@ -110,9 +77,10 @@ function isSlotTooSoon(slot: string, selectedDate: string): boolean {
 
 export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' }) {
   const router = useRouter()
+  const phoneCountries = countryGroups(lang)
 
   const [form, setForm] = useState<FormState>({
-    name: '', email: '', phoneCode: '+506', phone: '',
+    name: '', email: '', country: DEFAULT_COUNTRY_ISO, phone: '',
     date: '', time: '', partySize: '', partyCustom: '', notes: '',
   })
   const [errors, setErrors]         = useState<FormErrors>({})
@@ -181,7 +149,7 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
         body: JSON.stringify({
           name: form.name,
           email: form.email,
-          phone_code: form.phoneCode,
+          phone_code: dialForIso(form.country), // '+32', '+1242'… never a disambiguator like '+1-CA'
           phone: form.phone,
           date: form.date,
           time: form.time,
@@ -195,15 +163,15 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
         // `reserva_confirmada` (fires here on submit); the "GAds - User Provided
         // Data" tag reads these via the UPD - Reserva variable and hashes them
         // (SHA-256) before sending — no raw PII leaves the browser. The
-        // `.replace(/[^+\d]/g, '')` strips the '-CA' disambiguator from the
-        // '+1-CA' country code. first_name is intentionally omitted: GTM groups it
-        // with a full name+address block this form does not collect.
+        // `.replace(/[^+\d]/g, '')` strips spaces/dashes the guest typed. first_name is
+        // intentionally omitted: GTM groups it with a full name+address block this
+        // form does not collect.
         window.dataLayer = window.dataLayer || []
         window.dataLayer.push({
           event: 'reserva_confirmada',
           user_data: {
             email: form.email.trim().toLowerCase(),
-            phone_number: `${form.phoneCode}${form.phone}`.replace(/[^+\d]/g, ''),
+            phone_number: `${dialForIso(form.country)}${form.phone}`.replace(/[^+\d]/g, ''),
           },
         })
 
@@ -264,13 +232,20 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
               <select
                 id="resPhoneCode"
                 className="res-phone-code"
-                aria-label="Country code"
-                value={form.phoneCode}
-                onChange={(e) => setForm({ ...form, phoneCode: e.target.value })}
+                aria-label={lang === 'es' ? 'Código de país' : 'Country code'}
+                value={form.country}
+                onChange={(e) => setForm({ ...form, country: e.target.value })}
               >
-                {countryCodes.map((cc) => (
-                  <option key={cc.value} value={cc.value}>{cc.label}</option>
-                ))}
+                <optgroup label={lang === 'es' ? 'Frecuentes' : 'Frequent'}>
+                  {phoneCountries.frequent.map((c) => (
+                    <option key={c.iso} value={c.iso}>{countryLabel(c, lang)}</option>
+                  ))}
+                </optgroup>
+                <optgroup label={lang === 'es' ? 'Todos los países' : 'All countries'}>
+                  {phoneCountries.rest.map((c) => (
+                    <option key={c.iso} value={c.iso}>{countryLabel(c, lang)}</option>
+                  ))}
+                </optgroup>
               </select>
               <input
                 id="resPhone"

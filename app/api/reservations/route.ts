@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { isClosedDate } from '@/lib/closed-days'
 import { runAutoAccept, isAutoAcceptEnabled } from '@/lib/auto-accept'
+import { normalizePhoneCode } from '@/lib/country-codes'
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,6 +59,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Party size is required.' }, { status: 400 })
     }
 
+    // Country code: store only '+<1-4 digits>' (n8n builds the WhatsApp number as phone_code + phone).
+    // Missing -> Costa Rica (the form default); legacy '+1-CA' is cleaned to '+1'; anything else -> 400.
+    const phoneCode = phone_code == null || phone_code === '' ? '+506' : normalizePhoneCode(phone_code)
+    if (!phoneCode) {
+      return NextResponse.json({ error: 'A valid country code is required.' }, { status: 400 })
+    }
+
     // Use service role to bypass RLS for inserts
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -68,7 +76,7 @@ export async function POST(request: NextRequest) {
     const { error } = await supabase.from('reservations').insert({
       name: name.trim(),
       email: email.trim().toLowerCase(),
-      phone_code: phone_code ?? '+506',
+      phone_code: phoneCode,
       phone: phone.trim(),
       date,
       time,
