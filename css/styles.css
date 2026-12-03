@@ -1481,8 +1481,10 @@ ul { list-style: none; }
 }
 .res-phone-code {
   flex-shrink: 0;
-  width: auto;
-  min-width: 110px;
+  /* ~245 countries: fixed width so long names truncate (flag + code stay visible) */
+  width: 9rem;
+  max-width: 45%;
+  text-overflow: ellipsis;
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
   border-radius: 0.75rem;
@@ -1498,6 +1500,7 @@ ul { list-style: none; }
 }
 .res-phone-code:focus { border-color: rgba(255,255,255,0.6); }
 .res-phone-code option { background: #1A1A1A; color: #fff; }
+.res-phone-code optgroup { background: #1A1A1A; color: rgba(255,255,255,0.55); font-style: normal; }
 .res-phone-input { flex: 1; }
 
 .res-error {
