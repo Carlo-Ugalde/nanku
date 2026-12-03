@@ -15,8 +15,8 @@ const TIME_SLOTS = [
 
 /**
  * Estimate how many table units a reservation occupies.
- * party_size is stored as "1-2", "3-4", "5-6", "7-8", or a plain number
- * string for groups of 9+.
+ * party_size is a plain number string ("4"); older rows may hold a range
+ * ("1-2", "3-4", "5-6", "7-8"), where the upper bound is used.
  */
 function tablesToBook(partySize: string | null): number {
   if (!partySize) return 1

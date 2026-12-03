@@ -52,7 +52,7 @@ const timeOptions = [
   '9:00 PM', '9:30 PM',
 ]
 
-const partySizes = ['1-2', '3-4', '5-6', '7-8', '9+']
+const PARTY_MAX = 99
 
 interface FormState {
   name: string
@@ -62,7 +62,6 @@ interface FormState {
   date: string
   time: string
   partySize: string
-  partyCustom: string
   notes: string
 }
 
@@ -113,7 +112,7 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
 
   const [form, setForm] = useState<FormState>({
     name: '', email: '', phoneCode: '+506', phone: '',
-    date: '', time: '', partySize: '', partyCustom: '', notes: '',
+    date: '', time: '', partySize: '', notes: '',
   })
   const [errors, setErrors]         = useState<FormErrors>({})
   const [submitting, setSubmitting]  = useState(false)
@@ -164,8 +163,8 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
     if (!form.date) errs.date = 'Date is required'
     if (!form.time) errs.time = 'Time is required'
     if (!form.partySize) errs.party = 'Party size is required'
-    if (form.partySize === '9+' && (!form.partyCustom || Number(form.partyCustom) < 9))
-      errs.party = 'Please enter a valid number (9–99)'
+    else if (!/^\d+$/.test(form.partySize) || Number(form.partySize) < 1 || Number(form.partySize) > PARTY_MAX)
+      errs.party = `Please enter a valid number of guests (1–${PARTY_MAX})`
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -185,7 +184,7 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
           phone: form.phone,
           date: form.date,
           time: form.time,
-          party_size: form.partySize === '9+' ? form.partyCustom : form.partySize,
+          party_size: String(Number(form.partySize)),
           notes: form.notes,
         }),
       })
@@ -333,35 +332,19 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
 
           {/* Party Size */}
           <div className="res-col-2">
-            <label className="res-label">Party Size *</label>
-            <div className="res-party-btns">
-              {partySizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  className={`res-party-btn${form.partySize === size ? ' selected' : ''}`}
-                  onClick={() => setForm({ ...form, partySize: size, partyCustom: '' })}
-                >
-                  {size} guests
-                </button>
-              ))}
-            </div>
-            {form.partySize === '9+' && (
-              <div style={{ marginTop: '10px' }}>
-                <input
-                  id="resPartyCustom"
-                  className="res-input"
-                  type="number"
-                  min={9}
-                  max={99}
-                  step={1}
-                  placeholder="Enter exact number (9–99)"
-                  inputMode="numeric"
-                  value={form.partyCustom}
-                  onChange={(e) => setForm({ ...form, partyCustom: e.target.value })}
-                />
-              </div>
-            )}
+            <label className="res-label" htmlFor="resPartySize">Party Size *</label>
+            <input
+              id="resPartySize"
+              className="res-input"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={2}
+              placeholder="Number of guests"
+              autoComplete="off"
+              value={form.partySize}
+              onChange={(e) => setForm({ ...form, partySize: e.target.value.replace(/\D/g, '') })}
+            />
             {errors.party && <p className="res-error">{errors.party}</p>}
           </div>
 
