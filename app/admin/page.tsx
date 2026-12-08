@@ -5,7 +5,7 @@ import { requirePage } from '@/lib/auth'
 export const metadata = { title: 'Reservations Dashboard' }
 
 export default async function AdminPage() {
-  await requirePage('admin')
+  const { role } = await requirePage('admin', 'viewer')
   const supabase = createClient()
 
   const [
@@ -24,6 +24,7 @@ export default async function AdminPage() {
 
   return (
     <AdminDashboard
+      readOnly={role === 'viewer'}
       reservations={reservations ?? []}
       error={error?.message ?? null}
       userEmail={user?.email ?? ''}
