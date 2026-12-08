@@ -148,7 +148,7 @@ function TableCell({
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function TableMapClient({ userEmail }: { userEmail: string }) {
+export default function TableMapClient({ userEmail, readOnly }: { userEmail: string; readOnly: boolean }) {
   const router = useRouter()
   const today  = todayCR()
 
@@ -289,7 +289,7 @@ export default function TableMapClient({ userEmail }: { userEmail: string }) {
           </div>
         </div>
         <div className="border-t border-gray-200 dark:border-zinc-800 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AdminNav />
+          <AdminNav readOnly={readOnly} />
         </div>
       </header>
 
@@ -434,7 +434,7 @@ export default function TableMapClient({ userEmail }: { userEmail: string }) {
                           : 'border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50'
                       }`}>
                         {/* Arrival window */}
-                        {inArrival && (
+                        {inArrival && !readOnly && (
                           <div className="mb-3">
                             <p className={`text-sm font-semibold mb-1 ${
                               status === 'arriving' ? 'text-orange-600' : 'text-red-600'
@@ -490,7 +490,7 @@ export default function TableMapClient({ userEmail }: { userEmail: string }) {
                         )}
 
                         {/* Standard actions (non-arrival) */}
-                        {!inArrival && (
+                        {!inArrival && !readOnly && (
                           <div className="flex gap-2 mt-3">
                             {res.status === 'pending' && (
                               <button onClick={() => quickAction(res.id, 'confirmed')} disabled={!!actionLoading}
@@ -510,7 +510,7 @@ export default function TableMapClient({ userEmail }: { userEmail: string }) {
                             </Link>
                           </div>
                         )}
-                        {inArrival && (
+                        {inArrival && !readOnly && (
                           <Link href={`/admin/new-reservation?id=${res.id}`}
                             className="mt-2 block text-center text-xs py-1.5 rounded-lg border border-gray-200 dark:border-zinc-700 text-gray-400 dark:text-zinc-500 hover:text-gray-700 dark:hover:text-zinc-200 transition">
                             ✏ Editar reserva
@@ -523,11 +523,13 @@ export default function TableMapClient({ userEmail }: { userEmail: string }) {
               )}
 
               {/* Create new reservation button */}
-              <Link
-                href={newResUrl}
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition shadow-sm">
-                + Crear reserva para esta mesa
-              </Link>
+              {!readOnly && (
+                <Link
+                  href={newResUrl}
+                  className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition shadow-sm">
+                  + Crear reserva para esta mesa
+                </Link>
+              )}
             </div>
           </div>
         </div>
