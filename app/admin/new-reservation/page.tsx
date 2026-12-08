@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { requirePage } from '@/lib/auth'
 import NewReservationClient from './NewReservationClient'
 
 export const metadata = { title: 'Nueva Reserva | Nanku Admin' }
@@ -9,9 +9,8 @@ export default async function NewReservationPage({
 }: {
   searchParams: Promise<{ id?: string }>
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const { user } = await requirePage('admin')
+  const supabase = createClient()
 
   const { id } = await searchParams
 
