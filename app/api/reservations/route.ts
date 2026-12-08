@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Reservation date must be today or in the future.' }, { status: 400 })
     }
     if (isClosedDate(date)) {
-      return NextResponse.json({ error: 'We are closed on that date. Please choose another date.' }, { status: 400 })
+      return NextResponse.json({ error: 'We are not taking reservations on that date. Please choose another date.' }, { status: 400 })
     }
     if (!time || typeof time !== 'string') {
       return NextResponse.json({ error: 'Reservation time is required.' }, { status: 400 })

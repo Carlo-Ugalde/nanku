@@ -20,6 +20,13 @@ export const CLOSURE_RANGES: { from: string; to: string; es: string; en: string 
     es: 'Cerrado del 12 al 25 de octubre — reabrimos el lunes 26.',
     en: 'Closed October 12–25 — we reopen on Monday, October 26.',
   },
+  {
+    // Not a closure: dinner is fully booked, so online reservations are shut for the night.
+    from: '2026-12-31',
+    to: '2026-12-31',
+    es: 'Estamos llenos el 31 de diciembre — ya no recibimos reservas para esa fecha.',
+    en: "We're fully booked on December 31 — we are no longer taking reservations for that date.",
+  },
 ]
 
 /** True when the given calendar date (YYYY-MM-DD) is a closed day. */
