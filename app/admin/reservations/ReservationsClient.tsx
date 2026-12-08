@@ -58,7 +58,7 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
   )
 }
 
-export default function ReservationsClient({ userEmail }: { userEmail: string }) {
+export default function ReservationsClient({ userEmail, readOnly }: { userEmail: string; readOnly: boolean }) {
   const router = useRouter()
   const [rows, setRows]           = useState<Reservation[]>([])
   const [filtered, setFiltered]   = useState<Reservation[]>([])
@@ -215,7 +215,7 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
           </div>
         </div>
         <div className="border-t border-gray-200 dark:border-zinc-800 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AdminNav />
+          <AdminNav readOnly={readOnly} />
         </div>
       </header>
 
@@ -226,14 +226,16 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Todas las Reservas</h1>
             <p className="text-gray-400 dark:text-zinc-500 text-sm mt-0.5">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={exportCSV} className="px-3 py-2 rounded-lg border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white text-sm transition">
-              ⬇ CSV
-            </button>
-            <Link href="/admin/new-reservation" className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium transition">
-              + Nueva Reserva
-            </Link>
-          </div>
+          {!readOnly && (
+            <div className="flex gap-2">
+              <button onClick={exportCSV} className="px-3 py-2 rounded-lg border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white text-sm transition">
+                ⬇ CSV
+              </button>
+              <Link href="/admin/new-reservation" className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium transition">
+                + Nueva Reserva
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* ── Pending-confirmation section ───────────────── */}
@@ -287,6 +289,7 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
                   </div>
                   <div className="flex-shrink-0 flex flex-col items-end gap-1.5">
                     <ElapsedTimer createdAt={r.created_at} />
+                    {!readOnly && <>
                     <button
                       onClick={() => setConfirmingRes(r)}
                       disabled={!!actionLoading}
@@ -301,6 +304,7 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
                     >
                       Cancelar / Cambio
                     </button>
+                    </>}
                   </div>
                 </div>
               ))}
@@ -375,7 +379,7 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
                     <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Zona / Mesa</th>
                     <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Estado</th>
                     <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Notas</th>
-                    <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>
+                    {!readOnly && <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-zinc-800">
@@ -400,30 +404,32 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
                       <td className="px-4 py-3 text-gray-400 dark:text-zinc-500 text-xs italic max-w-[140px] truncate">
                         {r.notes || ''}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          {r.status === 'pending' && (
-                            <button onClick={() => setConfirmingRes(r)}
-                              className="text-xs px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition">
-                              ✔
+                      {!readOnly && (
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {r.status === 'pending' && (
+                              <button onClick={() => setConfirmingRes(r)}
+                                className="text-xs px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition">
+                                ✔
+                              </button>
+                            )}
+                            {(r.status === 'pending' || r.status === 'confirmed') && (
+                              <button onClick={() => setCancelingRes(r)} disabled={!!actionLoading}
+                                className="text-xs px-2 py-1 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 disabled:opacity-50 transition">
+                                ✕
+                              </button>
+                            )}
+                            <Link href={`/admin/new-reservation?id=${r.id}`}
+                              className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition">
+                              ✏
+                            </Link>
+                            <button onClick={() => deleteRow(r.id)} disabled={!!actionLoading}
+                              className="text-xs px-2 py-1 rounded-md border border-red-900/40 text-red-600 hover:text-red-400 disabled:opacity-50 transition">
+                              🗑
                             </button>
-                          )}
-                          {(r.status === 'pending' || r.status === 'confirmed') && (
-                            <button onClick={() => setCancelingRes(r)} disabled={!!actionLoading}
-                              className="text-xs px-2 py-1 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 disabled:opacity-50 transition">
-                              ✕
-                            </button>
-                          )}
-                          <Link href={`/admin/new-reservation?id=${r.id}`}
-                            className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition">
-                            ✏
-                          </Link>
-                          <button onClick={() => deleteRow(r.id)} disabled={!!actionLoading}
-                            className="text-xs px-2 py-1 rounded-md border border-red-900/40 text-red-600 hover:text-red-400 disabled:opacity-50 transition">
-                            🗑
-                          </button>
-                        </div>
-                      </td>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -447,28 +453,30 @@ export default function ReservationsClient({ userEmail }: { userEmail: string })
                     <div>{r.zone ?? '—'} · Mesa: {(r.table_ids ?? []).join(', ') || '—'}</div>
                     {r.notes && <div className="italic text-gray-400 dark:text-zinc-500 truncate">{r.notes}</div>}
                   </div>
-                  <div className="flex gap-2 flex-wrap">
-                    {r.status === 'pending' && (
-                      <button onClick={() => setConfirmingRes(r)}
-                        className="flex-1 text-xs py-2 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition">
-                        ✔ Confirmar
+                  {!readOnly && (
+                    <div className="flex gap-2 flex-wrap">
+                      {r.status === 'pending' && (
+                        <button onClick={() => setConfirmingRes(r)}
+                          className="flex-1 text-xs py-2 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition">
+                          ✔ Confirmar
+                        </button>
+                      )}
+                      {(r.status === 'pending' || r.status === 'confirmed') && (
+                        <button onClick={() => setCancelingRes(r)} disabled={!!actionLoading}
+                          className="flex-1 text-xs py-2 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 disabled:opacity-50 transition">
+                          ✕ Cancelar
+                        </button>
+                      )}
+                      <Link href={`/admin/new-reservation?id=${r.id}`}
+                        className="text-xs px-3 py-2 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition">
+                        ✏ Editar
+                      </Link>
+                      <button onClick={() => deleteRow(r.id)} disabled={!!actionLoading}
+                        className="text-xs px-3 py-2 rounded-md border border-red-900/40 text-red-500 hover:text-red-400 disabled:opacity-50 transition">
+                        🗑
                       </button>
-                    )}
-                    {(r.status === 'pending' || r.status === 'confirmed') && (
-                      <button onClick={() => setCancelingRes(r)} disabled={!!actionLoading}
-                        className="flex-1 text-xs py-2 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 disabled:opacity-50 transition">
-                        ✕ Cancelar
-                      </button>
-                    )}
-                    <Link href={`/admin/new-reservation?id=${r.id}`}
-                      className="text-xs px-3 py-2 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition">
-                      ✏ Editar
-                    </Link>
-                    <button onClick={() => deleteRow(r.id)} disabled={!!actionLoading}
-                      className="text-xs px-3 py-2 rounded-md border border-red-900/40 text-red-500 hover:text-red-400 disabled:opacity-50 transition">
-                      🗑
-                    </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
