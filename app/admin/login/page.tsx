@@ -4,6 +4,13 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
+// Staff can type a short username ("salon") instead of a full email address.
+function toEmail(value: string) {
+  const login = value.trim().toLowerCase()
+  if (login.includes('@')) return login
+  return `${login.normalize('NFD').replace(/[\u0300-\u036f]/g, '')}@restaurantenanku.net`
+}
+
 export default function AdminLoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -18,12 +25,12 @@ export default function AdminLoginPage() {
 
     const supabase = createClient()
     const { error: authError } = await supabase.auth.signInWithPassword({
-      email,
+      email: toEmail(email),
       password,
     })
 
     if (authError) {
-      setError('Invalid email or password. Please try again.')
+      setError('Invalid user or password. Please try again.')
       setLoading(false)
       return
     }
@@ -48,16 +55,18 @@ export default function AdminLoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-zinc-300 text-sm font-medium mb-1.5">
-              Email
+              Email or username
             </label>
             <input
               id="email"
-              type="email"
+              type="text"
+              autoCapitalize="none"
+              autoCorrect="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@nanku.com"
               required
-              autoComplete="email"
+              autoComplete="username"
               className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3.5 py-2.5 text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition"
             />
           </div>
