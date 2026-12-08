@@ -82,6 +82,7 @@ export default function AdminDashboard({
   schedule,
   events,
   artists,
+  readOnly = false,
 }: {
   reservations: Reservation[]
   error: string | null
@@ -89,6 +90,7 @@ export default function AdminDashboard({
   schedule: ScheduleDay[]
   events: WeeklyEvent[]
   artists: Artist[]
+  readOnly?: boolean
 }) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('reservations')
@@ -106,6 +108,18 @@ export default function AdminDashboard({
   const fetchDay = useCallback(async (date: string) => {
     setLoadingDay(true)
     try {
+      // Viewers have no direct table access: they read through the API.
+      if (readOnly) {
+        const res = await fetch(`/api/admin/reservations?date=${date}`)
+        if (res.status === 401 || res.status === 403) {
+          router.push('/admin/login')
+          return
+        }
+        const json = await res.json()
+        setDayReservations(json.reservations ?? [])
+        return
+      }
+
       const supabase = createClient()
       const { data } = await supabase
         .from('reservations')
@@ -131,7 +145,7 @@ export default function AdminDashboard({
     } finally {
       setLoadingDay(false)
     }
-  }, [])
+  }, [readOnly, router])
 
   useEffect(() => {
     fetchDay(currentDate)
@@ -253,8 +267,8 @@ export default function AdminDashboard({
         {/* Nav */}
         <div className="border-t border-gray-200 dark:border-zinc-800 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
           <div className="flex gap-0 min-w-max sm:min-w-0 sm:justify-between">
-            <AdminNav />
-            <div className="flex gap-0 border-l border-gray-100 dark:border-zinc-800 sm:border-0">
+            <AdminNav readOnly={readOnly} />
+            {!readOnly && <div className="flex gap-0 border-l border-gray-100 dark:border-zinc-800 sm:border-0">
               {([
                 { id: 'reservations' as Tab, label: 'Dashboard', icon: (
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -281,7 +295,7 @@ export default function AdminDashboard({
                   )}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
       </header>
@@ -339,6 +353,7 @@ export default function AdminDashboard({
                       </div>
                       <div className="flex flex-col items-end gap-1.5 shrink-0">
                         <ElapsedTimer createdAt={r.created_at} />
+                        {!readOnly && <>
                         <button
                           onClick={() => setConfirmingRes(r)}
                           disabled={!!actionLoading}
@@ -353,6 +368,7 @@ export default function AdminDashboard({
                         >
                           Cancelar / Cambio
                         </button>
+                        </>}
                       </div>
                     </div>
                   ))}
@@ -386,12 +402,12 @@ export default function AdminDashboard({
                   ▶
                 </button>
               </div>
-              <Link
+              {!readOnly && <Link
                 href="/admin/new-reservation"
                 className="w-full sm:w-auto text-center px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium transition"
               >
                 + Nueva Reserva
-              </Link>
+              </Link>}
             </div>
 
             {/* Stats */}
@@ -455,7 +471,7 @@ export default function AdminDashboard({
                         <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Zona</th>
                         <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Mesa(s)</th>
                         <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Estado</th>
-                        <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>
+                        {!readOnly && <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 dark:divide-zinc-800">
@@ -483,7 +499,7 @@ export default function AdminDashboard({
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-3">
+                          {!readOnly && <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5 flex-wrap">
                               {r.status === 'pending' && (
                                 <button
@@ -519,7 +535,7 @@ export default function AdminDashboard({
                                 ✏ Editar
                               </Link>
                             </div>
-                          </td>
+                          </td>}
                         </tr>
                       ))}
                     </tbody>
@@ -548,7 +564,7 @@ export default function AdminDashboard({
                         <span>{formatTimeCR(r.time)} · {r.party_size} pax</span>
                         <span>{r.zone ?? '—'} · {(r.table_ids ?? []).join(', ') || '—'}</span>
                       </div>
-                      <div className="flex gap-2 flex-wrap">
+                      {!readOnly && <div className="flex gap-2 flex-wrap">
                         {r.status === 'pending' && (
                           <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}
                             className="flex-1 text-xs py-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-50 transition">
@@ -571,7 +587,7 @@ export default function AdminDashboard({
                           className="text-xs px-3 py-1.5 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition">
                           ✏ Editar
                         </Link>
-                      </div>
+                      </div>}
                     </div>
                   ))}
                 </div>

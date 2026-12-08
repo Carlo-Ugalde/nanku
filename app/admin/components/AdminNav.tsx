@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { href: '/admin/table-map',     label: 'Mapa de Mesas' },
 ]
 
-const VIEWER_PAGES = ['/admin/reservations', '/admin/table-map']
+const VIEWER_PAGES = ['/admin', '/admin/reservations', '/admin/table-map']
 
 export default function AdminNav({ readOnly = false }: { readOnly?: boolean }) {
   const pathname = usePathname()

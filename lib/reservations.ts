@@ -71,6 +71,9 @@ export function formatDateCR(dateStr: string): string {
 
 export function formatTimeCR(timeStr: string): string {
   if (!timeStr) return ''
+  // Many rows already store "7:30 PM"; only 24-hour values need converting.
+  const twelveHour = /^\s*(\d{1,2}:\d{2})\s*([ap]m)\s*$/i.exec(timeStr)
+  if (twelveHour) return `${twelveHour[1]} ${twelveHour[2].toUpperCase()}`
   const [h, min] = timeStr.split(':')
   const hour = parseInt(h, 10)
   return `${hour % 12 || 12}:${min} ${hour >= 12 ? 'PM' : 'AM'}`
