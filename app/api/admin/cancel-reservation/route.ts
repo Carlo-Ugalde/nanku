@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { authorize } from '@/lib/auth'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 
 function svcClient() {
@@ -10,18 +10,12 @@ function svcClient() {
   )
 }
 
-async function requireSession() {
-  const supabase = await createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  return session
-}
-
 const CANCEL_WEBHOOK_URL = process.env.N8N_CANCEL_WEBHOOK_URL
 
 // POST — cancel a reservation or propose reschedule
 export async function POST(req: NextRequest) {
-  const session = await requireSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
 
   const body = await req.json()
   const { action, id } = body
