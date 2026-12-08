@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { authorize } from '@/lib/auth'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 
 function sc() {
@@ -10,21 +10,17 @@ function sc() {
   )
 }
 
-async function isAuthed(): Promise<boolean> {
-  const supabase = createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  return !!session
-}
-
 export async function GET() {
-  if (!await isAuthed()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
   const { data, error } = await sc().from('weekly_events').select('*').order('sort_order')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ events: data })
 }
 
 export async function POST(request: NextRequest) {
-  if (!await isAuthed()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
   const body = await request.json()
   const { title, subtitle, image_url, cta_link, cta_text, is_active, sort_order } = body
   if (!title?.trim()) return NextResponse.json({ error: 'Title required' }, { status: 400 })
@@ -48,7 +44,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!await isAuthed()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
   const { id, ...updates } = await request.json()
   if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 })
 
@@ -62,7 +59,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!await isAuthed()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
   const { id } = await request.json()
   if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 })
 

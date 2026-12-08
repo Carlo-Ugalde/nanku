@@ -1,13 +1,10 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { requirePage } from '@/lib/auth'
 import TableMapClient from './TableMapClient'
 
 export const metadata = { title: 'Mapa de Mesas | Nanku Admin' }
 
 export default async function TableMapPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const { user, role } = await requirePage('admin', 'viewer')
 
-  return <TableMapClient userEmail={user.email ?? ''} />
+  return <TableMapClient userEmail={user.email ?? ''} readOnly={role === 'viewer'} />
 }

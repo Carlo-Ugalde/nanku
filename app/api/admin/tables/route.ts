@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { sameSlot } from '@/lib/time'
+import { authorize } from '@/lib/auth'
 
 // GET /api/admin/tables?date=YYYY-MM-DD&time=HH:MM
 // Returns array of table_ids that are confirmed for that slot
 export async function GET(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
+  const supabase = createClient()
 
   const { searchParams } = new URL(req.url)
   const date     = searchParams.get('date')

@@ -1,9 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
 import AdminDashboard from './AdminDashboard'
+import { requirePage } from '@/lib/auth'
 
 export const metadata = { title: 'Reservations Dashboard' }
 
 export default async function AdminPage() {
+  await requirePage('admin')
   const supabase = createClient()
 
   const [
