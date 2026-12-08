@@ -11,13 +11,15 @@ const NAV_ITEMS = [
   { href: '/admin/table-map',     label: 'Mapa de Mesas' },
 ]
 
-export default function AdminNav() {
+const VIEWER_PAGES = ['/admin/reservations', '/admin/table-map']
+
+export default function AdminNav({ readOnly = false }: { readOnly?: boolean }) {
   const pathname = usePathname()
   const { theme, toggle } = useAdminTheme()
 
   return (
     <div className="flex gap-0 overflow-x-auto items-center">
-      {NAV_ITEMS.map(item => {
+      {NAV_ITEMS.filter(item => !readOnly || VIEWER_PAGES.includes(item.href)).map(item => {
         const isActive = item.href === '/admin'
           ? pathname === '/admin'
           : pathname.startsWith(item.href)
