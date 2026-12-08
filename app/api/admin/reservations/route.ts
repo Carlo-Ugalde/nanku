@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { authorize } from '@/lib/auth'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { expandTableIds } from '@/lib/tables'
 
@@ -11,18 +11,15 @@ function svcClient() {
   )
 }
 
-async function requireSession() {
-  const supabase = await createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  return session
-}
+// Viewers only get what the floor staff needs (no email or CRM ids).
+const VIEWER_COLUMNS = 'id,name,phone,phone_code,date,time,party_size,status,notes,zone,table_ids,created_at'
 
 const VALID_STATUSES = ['pending', 'confirmed', 'cancelled', 'no_show']
 
 // ── GET — list with optional filters ──────────────────────
 export async function GET(req: NextRequest) {
-  const session = await requireSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { role, denied } = await authorize('admin', 'viewer')
+  if (denied) return denied
 
   const { searchParams } = new URL(req.url)
   const date     = searchParams.get('date')
@@ -30,10 +27,10 @@ export async function GET(req: NextRequest) {
   const dateTo   = searchParams.get('dateTo')
   const status   = searchParams.get('status')
   const zone     = searchParams.get('zone')
-  const search   = searchParams.get('search')
+  // Strip PostgREST filter syntax so the term cannot add conditions of its own.
+  const search   = searchParams.get('search')?.replace(/[,()]/g, '')
 
-  const supabase = await createClient()
-  let query = supabase.from('reservations').select('*')
+  let query = svcClient().from('reservations').select(role === 'admin' ? '*' : VIEWER_COLUMNS)
 
   if (date)     query = query.eq('date', date)
   if (dateFrom) query = query.gte('date', dateFrom)
@@ -52,8 +49,8 @@ export async function GET(req: NextRequest) {
 
 // ── POST — create reservation ──────────────────────────────
 export async function POST(req: NextRequest) {
-  const session = await requireSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
 
   const body = await req.json()
   if (!body.name || !body.phone || !body.date || !body.time || !body.party_size) {
@@ -87,8 +84,8 @@ export async function POST(req: NextRequest) {
 
 // ── PATCH — update status or full fields ───────────────────
 export async function PATCH(req: NextRequest) {
-  const session = await requireSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
 
   const body = await req.json()
   const { id } = body
@@ -179,8 +176,8 @@ export async function PATCH(req: NextRequest) {
 
 // ── DELETE — remove reservation ────────────────────────────
 export async function DELETE(req: NextRequest) {
-  const session = await requireSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { denied } = await authorize('admin')
+  if (denied) return denied
 
   const id = new URL(req.url).searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'ID requerido' }, { status: 400 })
