@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { sameSlot } from '@/lib/time'
+import { seatingsOverlap } from '@/lib/auto-assign'
 import { authorize } from '@/lib/auth'
 
 // GET /api/admin/tables?date=YYYY-MM-DD&time=HH:MM
-// Returns array of table_ids that are confirmed for that slot
+// Returns array of table_ids held by confirmed reservations that overlap that time
 export async function GET(req: NextRequest) {
   const { denied } = await authorize('admin')
   if (denied) return denied
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
   // `time` is free text ("7:00 PM" from the web form, "19:00" from admin/bot) — compare by minute.
   const occupied = (data ?? [])
-    .filter(r => sameSlot(r.time, time))
+    .filter(r => seatingsOverlap(r.time, time))
     .flatMap(r => r.table_ids ?? [])
   return NextResponse.json({ occupied })
 }

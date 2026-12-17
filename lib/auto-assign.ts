@@ -8,6 +8,7 @@ import {
   TABLE_COMBINATIONS,
   expandTableIds,
 } from './tables'
+import { parseTimeToMinutes } from './time'
 
 /** How long a party holds a table. Two bookings conflict if their starts are closer than this. */
 export const SEATING_MINUTES = 120
@@ -78,6 +79,13 @@ export function busyTables(startMin: number, bookings: Booking[]): Set<string> {
     }
   }
   return busy
+}
+
+/** True when two free-text times are close enough that they cannot share a table. */
+export function seatingsOverlap(a: string | null | undefined, b: string | null | undefined): boolean {
+  const ma = parseTimeToMinutes(a)
+  const mb = parseTimeToMinutes(b)
+  return ma !== null && mb !== null && Math.abs(ma - mb) < SEATING_MINUTES
 }
 
 const isFree = (u: Unit, busy: Set<string>) => u.ids.every(id => !busy.has(id))

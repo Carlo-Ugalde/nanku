@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { isClosedDate } from '@/lib/closed-days'
+import { isClosedDate, isSlotClosed } from '@/lib/closed-days'
 import { runAutoAccept, isAutoAcceptEnabled } from '@/lib/auto-accept'
 import { normalizePhoneCode } from '@/lib/country-codes'
 
@@ -33,6 +33,9 @@ export async function POST(request: NextRequest) {
     }
     if (!time || typeof time !== 'string') {
       return NextResponse.json({ error: 'Reservation time is required.' }, { status: 400 })
+    }
+    if (isSlotClosed(date, time)) {
+      return NextResponse.json({ error: 'Dinner is fully booked on that date. Please choose a lunch time or another date.' }, { status: 400 })
     }
 
     // 1-hour advance notice rule — evaluated in Costa Rica time (UTC-6, no DST)

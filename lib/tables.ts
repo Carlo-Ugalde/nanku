@@ -44,7 +44,7 @@ export const TABLE_COMBINATIONS: TableCombo[] = [
   { ids: ['08SA','09SA','10SA'], capacity: 18, label: '08-09-10SA (18 pax)' },
 ]
 
-export const LUNCH_SLOTS  = ['12:00','12:30','13:00','13:30']
+export const LUNCH_SLOTS  = ['12:00','12:30','13:00','13:30','14:00','14:30','15:00']
 export const DINNER_SLOTS = ['18:00','18:30','19:00','19:30','20:00','20:30','21:00']
 export const ALL_SLOTS    = [...LUNCH_SLOTS, ...DINNER_SLOTS]
 

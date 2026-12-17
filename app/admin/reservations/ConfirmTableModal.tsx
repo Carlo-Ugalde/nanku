@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import type { Reservation } from '@/lib/reservations'
 import { formatDateCR } from '@/lib/reservations'
 import { SALON_TABLES, TERRAZA_TABLES } from '@/lib/tables'
-import { sameSlot } from '@/lib/time'
+import { seatingsOverlap } from '@/lib/auto-assign'
 
 const ALL = [...SALON_TABLES, ...TERRAZA_TABLES]
 
@@ -26,7 +26,7 @@ export default function ConfirmTableModal({ reservation, onCancel, onConfirmed }
   const [loadingOccupied, setLoadingOccupied] = useState(true)
   const [submitting, setSubmitting]         = useState(false)
 
-  // Load confirmed tables for same date+time so we can gray them out
+  // Load confirmed tables whose seating overlaps this one so we can gray them out
   useEffect(() => {
     let cancelled = false
     const load = async () => {
@@ -37,7 +37,7 @@ export default function ConfirmTableModal({ reservation, onCancel, onConfirmed }
         if (cancelled) return
         const taken = new Set<string>()
         for (const r of json.reservations ?? []) {
-          if (r.id !== reservation.id && sameSlot(r.time, reservation.time)) {
+          if (r.id !== reservation.id && seatingsOverlap(r.time, reservation.time)) {
             for (const tid of r.table_ids ?? []) taken.add(tid)
           }
         }

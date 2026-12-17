@@ -1,3 +1,5 @@
+import { parseTimeToMinutes } from './time'
+
 /**
  * Single source of truth for when the restaurant is closed.
  * Keep in sync with the Google Business Profile hours.
@@ -13,7 +15,14 @@ export const CLOSED_WEEKDAYS: number[] = []
  * Temporary closures (inclusive, YYYY-MM-DD, Costa Rica dates).
  * Past ranges are harmless and can be left in place or removed.
  */
-export const CLOSURE_RANGES: { from: string; to: string; es: string; en: string }[] = [
+export const CLOSURE_RANGES: {
+  from: string
+  to: string
+  es: string
+  en: string
+  /** Set = the day stays bookable for lunch only; this is the last time accepted ("HH:MM", 24h). */
+  lunchOnlyUntil?: string
+}[] = [
   {
     from: '2026-10-12',
     to: '2026-10-25',
@@ -21,18 +30,19 @@ export const CLOSURE_RANGES: { from: string; to: string; es: string; en: string 
     en: 'Closed October 12–25 — we reopen on Monday, October 26.',
   },
   {
-    // Not a closure: the restaurant is open, but online reservations are shut for the day.
+    // Dinner is fully booked: only lunch is bookable. A 3:00 PM party leaves by 5:00 PM (2 h seating).
     from: '2026-12-25',
     to: '2026-12-25',
-    es: 'Ya no recibimos reservas para el 25 de diciembre.',
-    en: 'We are no longer taking reservations for December 25.',
+    lunchOnlyUntil: '15:00',
+    es: 'El 25 de diciembre la cena está llena — solo recibimos reservas para almuerzo, de 12:00 a 3:00 PM.',
+    en: 'December 25: dinner is fully booked — we are taking lunch reservations only, 12:00 to 3:00 PM.',
   },
   {
-    // Not a closure: dinner is fully booked, so online reservations are shut for the night.
     from: '2026-12-31',
     to: '2026-12-31',
-    es: 'Estamos llenos el 31 de diciembre — ya no recibimos reservas para esa fecha.',
-    en: "We're fully booked on December 31 — we are no longer taking reservations for that date.",
+    lunchOnlyUntil: '15:00',
+    es: 'El 31 de diciembre la cena está llena — solo recibimos reservas para almuerzo, de 12:00 a 3:00 PM.',
+    en: 'December 31: dinner is fully booked — we are taking lunch reservations only, 12:00 to 3:00 PM.',
   },
 ]
 
@@ -43,7 +53,16 @@ export function isClosedDate(dateStr: string): boolean {
   // Build the date in UTC so the weekday doesn't depend on the server timezone.
   if (CLOSED_WEEKDAYS.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay())) return true
   // YYYY-MM-DD strings compare correctly as plain strings.
-  return CLOSURE_RANGES.some(r => dateStr >= r.from && dateStr <= r.to)
+  return CLOSURE_RANGES.some(r => !r.lunchOnlyUntil && dateStr >= r.from && dateStr <= r.to)
+}
+
+/** True when no booking may be taken for that date and time: closed day, or past lunch on a lunch-only day. */
+export function isSlotClosed(dateStr: string, time: string): boolean {
+  if (isClosedDate(dateStr)) return true
+  const limit = CLOSURE_RANGES.find(r => r.lunchOnlyUntil && dateStr >= r.from && dateStr <= r.to)?.lunchOnlyUntil
+  if (!limit) return false
+  const mins = parseTimeToMinutes(time)
+  return mins === null || mins > parseTimeToMinutes(limit)!
 }
 
 /** Notices for every upcoming/active closure (ends on or after `todayStr`), or null. */
