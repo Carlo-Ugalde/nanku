@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import DatePickerModal from './DatePickerModal'
-import { isClosedDate, closureNotice } from '@/lib/closed-days'
+import { isClosedDate, isSlotClosed, closureNotice } from '@/lib/closed-days'
 import { DEFAULT_COUNTRY_ISO, countryGroups, countryLabel, dialForIso } from '@/lib/country-codes'
 
 declare global {
@@ -293,7 +293,7 @@ export default function ReservationForm({ lang = 'en' }: { lang?: 'en' | 'es' })
               <option value="">{form.date ? 'Select time' : 'Select a date first'}</option>
               {timeOptions.map((t) => {
                 const tooSoon = form.date ? isSlotTooSoon(t, form.date) : false
-                const full    = availability ? !availability[t]?.available : false
+                const full    = (form.date ? isSlotClosed(form.date, t) : false) || (availability ? !availability[t]?.available : false)
                 const off     = tooSoon || full
                 return (
                   <option key={t} value={t} disabled={off}>
