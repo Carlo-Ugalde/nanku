@@ -8,7 +8,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { todayCR, formatDateCR, formatTimeCR, type Reservation } from './reservations'
 import { parseTimeToMinutes, parsePartySize } from './time'
-import { isClosedDate } from './closed-days'
+import { isClosedDate, isSlotClosed } from './closed-days'
 import {
   assignTables,
   describeTables,
@@ -114,8 +114,16 @@ export async function runAutoAccept(
 
       // lib/closed-days.ts is the single source of truth for closures (the web form already blocks them,
       // but WhatsApp / admin rows can still land on a closed day).
-      const res: AssignResult = isClosedDate(date)
-        ? { ok: false, rejection: { code: 'closed', message: 'El restaurante está cerrado ese día.' } }
+      const res: AssignResult = isSlotClosed(date, p.time)
+        ? {
+            ok: false,
+            rejection: {
+              code: 'closed',
+              message: isClosedDate(date)
+                ? 'El restaurante está cerrado ese día.'
+                : 'La cena está llena ese día: solo se reciben reservas de almuerzo.',
+            },
+          }
         : date === today && startMin !== null && startMin < nowCRMinutes()
           ? { ok: false, rejection: { code: 'past', message: 'La hora de la reserva ya pasó.' } }
           : assignTables(party, startMin, bookings)
