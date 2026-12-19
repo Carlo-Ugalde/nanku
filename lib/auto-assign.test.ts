@@ -71,7 +71,7 @@ test('6p pick breaks as few intact combos as possible', () => {
 
 // ── time-window conflicts ─────────────────────────────────────────────────────
 test('same table, same minute in different formats is a conflict (the 2026-11-09 bug)', () => {
-  const book: Booking[] = [{ startMin: t('7:00 PM'), tableIds: ['01TE', '02TE', '03TE', '04TE', '05TE', '06TE', '07TE', '08TE', '09TE', '10TE', '11TE', '12TE', '13TE'] }]
+  const book: Booking[] = [{ startMin: t('7:00 PM'), tableIds: ['01TE', '02TE', '03TE', '04TE', '05TE', '06TE', '07TE', '08TE', '09TE', '10TE', '11TE', '12TE'] }]
   const a = ok(assignTables(2, t('19:00'), book))
   assert.equal(a.zone, 'salon') // terraza fully busy → falls back to salón 6p
   assert.match(a.remark ?? '', /ideal/)

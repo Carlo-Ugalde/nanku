@@ -4,7 +4,7 @@ import { ALL_TABLES } from '@/lib/tables'
 import { isClosedDate, isSlotClosed } from '@/lib/closed-days'
 
 // Total bookable table units (hidden 07SA excluded — it's part of 06SA)
-const TOTAL_TABLES = ALL_TABLES.filter(t => !t.hidden).length // 22
+const TOTAL_TABLES = ALL_TABLES.filter(t => !t.hidden).length // 21
 
 const TIME_SLOTS = [
   '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM',

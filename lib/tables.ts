@@ -1,6 +1,6 @@
 // Table configuration for Nanku Restaurant
 // Salón (SA): 9 real tables (not 10)
-// Terraza (TE): 13 real tables — 14TE does NOT exist, never show it
+// Terraza (TE): 12 real tables (01TE–12TE) — 13TE and 14TE do NOT exist, never show them
 
 export type TableDef = {
   id: string
@@ -30,10 +30,10 @@ export const SALON_TABLES: TableDef[] = [
   { id: '10SA', label: '10SA', capacity: 6 },
 ]
 
-// 14TE does NOT exist — never rendered anywhere
+// 13TE and 14TE do NOT exist — never rendered anywhere
 export const TERRAZA_TABLES: TableDef[] = [
   '01TE','02TE','03TE','04TE','05TE','06TE',
-  '07TE','08TE','09TE','10TE','11TE','12TE','13TE',
+  '07TE','08TE','09TE','10TE','11TE','12TE',
 ].map(id => ({ id, label: id, capacity: 4 }))
 
 export const ALL_TABLES: TableDef[] = [...SALON_TABLES, ...TERRAZA_TABLES]

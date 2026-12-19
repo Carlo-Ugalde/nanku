@@ -137,7 +137,7 @@ test('a table that frees up later accepts the old conflict and says so', async (
 
 test('confirmed booking with no tables still holds a seat so it is not double-sold', async () => {
   const { db, rows } = fakeDb([
-    ...TERRAZA.slice(1).map((t, i) => confirmed(`c${i}`, [t])), // 02TE..13TE taken
+    ...TERRAZA.slice(1).map((t, i) => confirmed(`c${i}`, [t])), // 02TE..12TE taken
     confirmed('ghost', null),                                    // promised, no table recorded
     pending({ id: 'p1' }),
   ])
