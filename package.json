@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "npx --yes tsx --test lib/auto-assign.test.ts lib/auto-accept.test.ts lib/closed-days.test.ts lib/country-codes.test.ts"
+    "test": "npx --yes tsx --test lib/auto-assign.test.ts lib/auto-accept.test.ts lib/closed-days.test.ts lib/country-codes.test.ts lib/attendance.test.ts"
   },
   "dependencies": {
     "next": "14.2.5",
