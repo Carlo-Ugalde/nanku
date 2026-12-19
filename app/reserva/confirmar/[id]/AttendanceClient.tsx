@@ -8,6 +8,7 @@ interface Props {
   id: string
   lang: Lang
   open: boolean
+  demo?: boolean
   reservation: {
     firstName: string
     date: string
@@ -19,7 +20,7 @@ interface Props {
 
 const WHATSAPP = 'https://wa.me/50624790707'
 
-export default function AttendanceClient({ id, lang, open, reservation }: Props) {
+export default function AttendanceClient({ id, lang, open, demo = false, reservation }: Props) {
   const t = COPY[lang]
   const [answer, setAnswer] = useState<AttendanceResponse | null>(reservation?.answer ?? null)
   const [saving, setSaving] = useState<AttendanceResponse | null>(null)
@@ -29,6 +30,12 @@ export default function AttendanceClient({ id, lang, open, reservation }: Props)
   async function send(response: AttendanceResponse) {
     setSaving(response)
     setFailed(false)
+    if (demo) { // preview: show the result screen, save nothing
+      setAnswer(response)
+      setEditing(false)
+      setSaving(null)
+      return
+    }
     try {
       const res = await fetch(`/api/attendance/${id}`, {
         method: 'POST',
@@ -52,6 +59,11 @@ export default function AttendanceClient({ id, lang, open, reservation }: Props)
           <h1 className="text-white font-serif text-3xl font-bold tracking-wide">Nanku</h1>
           <p className="text-zinc-500 text-sm mt-1">Restaurant & Lounge</p>
         </div>
+        {demo && (
+          <p className="text-center text-xs text-amber-400 mb-3">
+            {lang === 'es' ? 'Vista previa: no se guarda nada.' : 'Preview: nothing is saved.'}
+          </p>
+        )}
         {children}
       </div>
     </div>

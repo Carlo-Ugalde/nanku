@@ -16,6 +16,19 @@ export default async function ConfirmAttendancePage({
 }) {
   const lang = parseLang(searchParams.lang)
 
+  // Preview for testing the email/page: fixed sample data, reads and writes nothing.
+  if (params.id === 'demo') {
+    return (
+      <AttendanceClient
+        id="demo"
+        lang={lang}
+        open
+        demo
+        reservation={{ firstName: 'Alex', date: '2026-12-24', time: '7:00 PM', partySize: '4', answer: null }}
+      />
+    )
+  }
+
   let reservation: { name: string; date: string; time: string; party_size: string; attendance_status: string | null; status: string } | null = null
   if (isUuid(params.id)) {
     const { data } = await createClient(
