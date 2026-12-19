@@ -30,6 +30,13 @@ export const CLOSURE_RANGES: {
     en: 'Closed October 12–25 — we reopen on Monday, October 26.',
   },
   {
+    from: '2026-12-24',
+    to: '2026-12-24',
+    lunchOnlyUntil: '15:00',
+    es: 'El 24 de diciembre la cena está llena — solo recibimos reservas para almuerzo, de 12:00 a 3:00 PM.',
+    en: 'December 24: dinner is fully booked — we are taking lunch reservations only, 12:00 to 3:00 PM.',
+  },
+  {
     // Dinner is fully booked: only lunch is bookable. A 3:00 PM party leaves by 5:00 PM (2 h seating).
     from: '2026-12-25',
     to: '2026-12-25',
