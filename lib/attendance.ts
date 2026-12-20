@@ -24,6 +24,41 @@ export function parseLang(value: unknown): Lang {
   return value === 'es' ? 'es' : 'en'
 }
 
+// What the guest needs when they answer "I need to change or cancel".
+// Labels are stored in English so staff read the same text whatever the guest's language.
+export const CHANGE_REASONS = {
+  time: 'Different time',
+  guests: 'Different number of guests',
+  date: 'Different day',
+  cancel: 'Cancel',
+} as const
+export type ChangeReason = keyof typeof CHANGE_REASONS
+
+export const NOTE_MAX_LENGTH = 500
+
+export function parseReason(value: unknown): ChangeReason | null {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(CHANGE_REASONS, value)
+    ? (value as ChangeReason)
+    : null
+}
+
+// Free text from a stranger: keep it plain (no control characters), trimmed and short.
+export function parseNote(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  // eslint-disable-next-line no-control-regex
+  const clean = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').replace(/[ \t]+/g, ' ').trim()
+  return clean ? clean.slice(0, NOTE_MAX_LENGTH) : null
+}
+
+// "Different time: we'd like 8:00 PM" · "Cancel" · "We'd like 8:00 PM" · null
+export function buildChangeNote(reason: unknown, note: unknown): string | null {
+  const r = parseReason(reason)
+  const text = parseNote(note)
+  const label = r ? CHANGE_REASONS[r] : null
+  const joined = label && text ? `${label}: ${text}` : label ?? text
+  return joined ? joined.slice(0, NOTE_MAX_LENGTH) : null
+}
+
 // Only a still-active confirmed reservation, today or later, on a campaign date.
 export function canRespond(r: { status: string; date: string }, today: string): boolean {
   return r.status === 'confirmed' && r.date >= today && (ATTENDANCE_DATES as readonly string[]).includes(r.date)
@@ -50,8 +85,15 @@ export const COPY = {
     sending: 'Saving…',
     doneYesTitle: 'See you soon!',
     doneYes: (when: string) => `Your table is confirmed for ${when}. Remember: ${ARRIVAL_GRACE_MINUTES} minutes of tolerance, please arrive on time.`,
+    changeTitle: 'What do you need to change?',
+    changeIntro: 'Choose one and tell us more if you like. We will get back to you.',
+    reasons: { time: 'A different time', guests: 'A different number of guests', date: 'A different day', cancel: 'Cancel my reservation' },
+    notePlaceholder: 'Anything we should know? (e.g. we would like 8:00 PM)',
+    send: 'Send',
+    back: 'Back',
+    yourMessage: 'Your message',
     doneChangeTitle: 'Thanks for letting us know',
-    doneChange: 'Please message us on WhatsApp and we will help you right away, so we can offer your table to another guest if needed.',
+    doneChange: 'We received your request and will get back to you soon. If it is urgent, message us on WhatsApp, so we can also offer your table to another guest if needed.',
     whatsapp: 'WhatsApp +506 2479-0707',
     closedTitle: 'This reservation can no longer be confirmed here',
     closed: 'The link is no longer valid or the reservation is not active. Message us on WhatsApp and we will help you.',
@@ -70,8 +112,15 @@ export const COPY = {
     sending: 'Guardando…',
     doneYesTitle: '¡Te esperamos!',
     doneYes: (when: string) => `Tu mesa queda confirmada para ${when}. Recuerda: ${ARRIVAL_GRACE_MINUTES} minutos de tolerancia, llega puntual.`,
+    changeTitle: '¿Qué necesitas cambiar?',
+    changeIntro: 'Elige una opción y cuéntanos más si quieres. Te responderemos.',
+    reasons: { time: 'Otra hora', guests: 'Otra cantidad de personas', date: 'Otro día', cancel: 'Cancelar mi reserva' },
+    notePlaceholder: '¿Algo que debamos saber? (ej. preferimos las 8:00 PM)',
+    send: 'Enviar',
+    back: 'Volver',
+    yourMessage: 'Tu mensaje',
     doneChangeTitle: 'Gracias por avisarnos',
-    doneChange: 'Escríbenos por WhatsApp y te ayudamos de inmediato, así podemos ofrecer tu mesa a otra persona si hace falta.',
+    doneChange: 'Recibimos tu solicitud y te responderemos pronto. Si es urgente, escríbenos por WhatsApp, así también podemos ofrecer tu mesa a otra persona si hace falta.',
     whatsapp: 'WhatsApp +506 2479-0707',
     closedTitle: 'Esta reserva ya no se puede confirmar aquí',
     closed: 'El enlace ya no es válido o la reserva no está activa. Escríbenos por WhatsApp y te ayudamos.',

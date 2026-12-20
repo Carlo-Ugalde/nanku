@@ -24,12 +24,15 @@ export default async function ConfirmAttendancePage({
         lang={lang}
         open
         demo
-        reservation={{ firstName: 'Alex', date: '2026-12-24', time: '7:00 PM', partySize: '4', answer: null }}
+        reservation={{ firstName: 'Alex', date: '2026-12-24', time: '7:00 PM', partySize: '4', answer: null, note: null }}
       />
     )
   }
 
-  let reservation: { name: string; date: string; time: string; party_size: string; attendance_status: string | null; status: string } | null = null
+  let reservation: {
+    name: string; date: string; time: string; party_size: string
+    attendance_status: string | null; attendance_note: string | null; status: string
+  } | null = null
   if (isUuid(params.id)) {
     const { data } = await createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,7 +40,7 @@ export default async function ConfirmAttendancePage({
       { auth: { persistSession: false } },
     )
       .from('reservations')
-      .select('name, date, time, party_size, status, attendance_status')
+      .select('name, date, time, party_size, status, attendance_status, attendance_note')
       .eq('id', params.id)
       .maybeSingle()
     reservation = data
@@ -56,6 +59,7 @@ export default async function ConfirmAttendancePage({
         time: reservation.time,
         partySize: reservation.party_size,
         answer: reservation.attendance_status as 'confirmed' | 'needs_change' | null,
+        note: reservation.attendance_note,
       } : null}
     />
   )

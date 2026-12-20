@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ARRIVAL_GRACE_MINUTES, COPY, canRespond, formatDateLong, isUuid, parseLang, parseResponse } from './attendance'
+import {
+  ARRIVAL_GRACE_MINUTES, CHANGE_REASONS, COPY, NOTE_MAX_LENGTH,
+  buildChangeNote, canRespond, formatDateLong, isUuid, parseLang, parseNote, parseReason, parseResponse,
+} from './attendance'
 
 test('only a real uuid is accepted as a link id', () => {
   assert.equal(isUuid('7d151ced-e10d-432f-8907-c83d4bcbadac'), true)
@@ -48,4 +51,40 @@ test('the 15-minute arrival policy is stated in both languages', () => {
   assert.match(COPY.es.policy, /15 minutos/)
   assert.match(COPY.en.doneYes('x'), /15 minutes/)
   assert.match(COPY.es.doneYes('x'), /15 minutos/)
+})
+
+test('only the known change reasons are accepted', () => {
+  assert.equal(parseReason('time'), 'time')
+  assert.equal(parseReason('cancel'), 'cancel')
+  for (const bad of ['', 'TIME', 'other', 'toString', '__proto__', 'constructor', null, undefined, 1]) {
+    assert.equal(parseReason(bad), null, String(bad))
+  }
+})
+
+test('the note is plain, trimmed and capped', () => {
+  assert.equal(parseNote('  we would like 8:00 PM  '), 'we would like 8:00 PM')
+  assert.equal(parseNote('a\u0000b\u0007c'), 'abc') // control characters dropped
+  assert.equal(parseNote('line one\nline two'), 'line one\nline two') // newline kept
+  assert.equal(parseNote('   '), null)
+  assert.equal(parseNote(''), null)
+  for (const bad of [null, undefined, 5, {}, ['x']]) assert.equal(parseNote(bad), null)
+  assert.equal(parseNote('x'.repeat(NOTE_MAX_LENGTH + 300))?.length, NOTE_MAX_LENGTH)
+})
+
+test('reason and message are stored together, in English labels', () => {
+  assert.equal(buildChangeNote('time', "we'd like 8:00 PM"), "Different time: we'd like 8:00 PM")
+  assert.equal(buildChangeNote('cancel', ''), 'Cancel')
+  assert.equal(buildChangeNote(undefined, 'we are 2 more people'), 'we are 2 more people')
+  assert.equal(buildChangeNote('bogus', 'hello'), 'hello') // unknown reason ignored
+  assert.equal(buildChangeNote(undefined, undefined), null)
+  assert.equal(buildChangeNote('guests', 'y'.repeat(900))?.length, NOTE_MAX_LENGTH)
+  assert.equal(CHANGE_REASONS.guests, 'Different number of guests')
+})
+
+test('both languages have the same copy keys and every reason has a label', () => {
+  assert.deepEqual(Object.keys(COPY.en).sort(), Object.keys(COPY.es).sort())
+  for (const key of Object.keys(CHANGE_REASONS)) {
+    assert.ok((COPY.en.reasons as Record<string, string>)[key], `en ${key}`)
+    assert.ok((COPY.es.reasons as Record<string, string>)[key], `es ${key}`)
+  }
 })
