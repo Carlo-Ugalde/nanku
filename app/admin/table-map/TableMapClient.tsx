@@ -434,7 +434,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                           : 'border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50'
                       }`}>
                         {/* Arrival window */}
-                        {inArrival && !readOnly && (
+                        {inArrival && (
                           <div className="mb-3">
                             <p className={`text-sm font-semibold mb-1 ${
                               status === 'arriving' ? 'text-orange-600' : 'text-red-600'
@@ -447,17 +447,19 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                               </p>
                             )}
                             <div className="flex gap-2">
+                              {!readOnly && (
                               <button
                                 onClick={() => quickAction(res.id, 'confirmed')}
                                 disabled={!!actionLoading}
                                 className="flex-1 py-2 rounded-lg bg-emerald-500/10 border border-emerald-400/30 text-emerald-700 text-xs font-semibold hover:bg-emerald-500/20 disabled:opacity-50 transition">
                                 {actionLoading === res.id + 'confirmed' ? '…' : '✓ Sí llegaron'}
                               </button>
+                              )}
                               <button
                                 onClick={() => quickAction(res.id, 'no_show')}
                                 disabled={!!actionLoading}
                                 className="flex-1 py-2 rounded-lg bg-red-500/10 border border-red-400/30 text-red-600 text-xs font-semibold hover:bg-red-500/20 disabled:opacity-50 transition">
-                                {actionLoading === res.id + 'no_show' ? '…' : '✕ No llegaron'}
+                                {actionLoading === res.id + 'no_show' ? '…' : '✕ No se presentaron'}
                               </button>
                             </div>
                           </div>

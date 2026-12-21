@@ -471,7 +471,7 @@ export default function AdminDashboard({
                         <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Zona</th>
                         <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Mesa(s)</th>
                         <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Estado</th>
-                        {!readOnly && <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>}
+                        <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 dark:divide-zinc-800">
@@ -499,6 +499,28 @@ export default function AdminDashboard({
                               </div>
                             )}
                           </td>
+                          {readOnly && <td className="px-4 py-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {r.status === 'confirmed' && currentDate <= todayCR() && (
+                                <button
+                                  onClick={() => changeStatus(r.id, 'no_show')}
+                                  disabled={!!actionLoading}
+                                  className="text-xs px-2 py-1 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition"
+                                >
+                                  {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
+                                </button>
+                              )}
+                              {r.status === 'no_show' && (
+                                <button
+                                  onClick={() => changeStatus(r.id, 'confirmed')}
+                                  disabled={!!actionLoading}
+                                  className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white disabled:opacity-50 transition"
+                                >
+                                  {actionLoading === r.id + 'confirmed' ? '…' : '↩ Deshacer'}
+                                </button>
+                              )}
+                            </div>
+                          </td>}
                           {!readOnly && <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5 flex-wrap">
                               {r.status === 'pending' && (
@@ -525,7 +547,7 @@ export default function AdminDashboard({
                                   disabled={!!actionLoading || isPending}
                                   className="text-xs px-2 py-1 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition"
                                 >
-                                  {actionLoading === r.id + 'no_show' ? '…' : 'No llegó'}
+                                  {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
                                 </button>
                               )}
                               <Link
@@ -564,6 +586,18 @@ export default function AdminDashboard({
                         <span>{formatTimeCR(r.time)} · {r.party_size} pax</span>
                         <span>{r.zone ?? '—'} · {(r.table_ids ?? []).join(', ') || '—'}</span>
                       </div>
+                      {readOnly && r.status === 'confirmed' && currentDate <= todayCR() && (
+                        <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
+                          className="w-full text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
+                          {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
+                        </button>
+                      )}
+                      {readOnly && r.status === 'no_show' && (
+                        <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}
+                          className="w-full text-xs py-2 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
+                          {actionLoading === r.id + 'confirmed' ? '…' : '↩ Deshacer'}
+                        </button>
+                      )}
                       {!readOnly && <div className="flex gap-2 flex-wrap">
                         {r.status === 'pending' && (
                           <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}
@@ -580,7 +614,7 @@ export default function AdminDashboard({
                         {r.status === 'confirmed' && (
                           <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
                             className="flex-1 text-xs py-1.5 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
-                            No llegó
+                            No se presentó
                           </button>
                         )}
                         <Link href={`/admin/new-reservation?id=${r.id}`}

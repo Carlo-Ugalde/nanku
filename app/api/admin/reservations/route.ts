@@ -82,9 +82,42 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ reservation: data }, { status: 201 })
 }
 
+// ── Viewer: mark / unmark "no show" ────────────────────────
+function todayCR() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Costa_Rica' })
+}
+
+async function viewerAttendance(id: string, status: unknown) {
+  if (status !== 'no_show' && status !== 'confirmed') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+  const from = status === 'no_show' ? 'confirmed' : 'no_show'
+
+  const { data: current, error: readError } = await svcClient()
+    .from('reservations').select('status,date').eq('id', id).single()
+  if (readError || !current) {
+    return NextResponse.json({ error: 'Reserva no encontrada' }, { status: 404 })
+  }
+  if (current.status !== from) {
+    return NextResponse.json({ error: 'Estado inválido para esta acción' }, { status: 409 })
+  }
+  // A future booking cannot have been a no-show yet.
+  if (status === 'no_show' && current.date > todayCR()) {
+    return NextResponse.json({ error: 'No se puede marcar una reserva futura' }, { status: 400 })
+  }
+
+  const { error } = await svcClient()
+    .from('reservations')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('status', from)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ success: true })
+}
+
 // ── PATCH — update status or full fields ───────────────────
 export async function PATCH(req: NextRequest) {
-  const { denied } = await authorize('admin')
+  const { role, denied } = await authorize('admin', 'viewer')
   if (denied) return denied
 
   const body = await req.json()
@@ -92,6 +125,10 @@ export async function PATCH(req: NextRequest) {
   if (!id || typeof id !== 'string') {
     return NextResponse.json({ error: 'ID requerido' }, { status: 400 })
   }
+
+  // Floor staff (viewer) may only flag attendance: confirmed <-> no_show.
+  // Nothing else, and no guest notification fires from here.
+  if (role === 'viewer') return viewerAttendance(id, body.status)
 
   // Full update (when name is present)
   if (body.name !== undefined) {

@@ -151,10 +151,11 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
 
   // Pagination
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const todayKey   = todayCR()
   const pageRows   = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   async function changeStatus(id: string, newStatus: ReservationStatus) {
-    if (!confirm(`¿${newStatus === 'cancelled' ? 'Cancelar' : newStatus === 'confirmed' ? 'Confirmar' : 'Marcar como no presentado'} esta reserva?`)) return
+    if (!confirm(`¿${newStatus === 'cancelled' ? 'Cancelar' : newStatus === 'confirmed' ? (readOnly ? 'Deshacer "no se presentó" en' : 'Confirmar') : 'Marcar como no se presentó'} esta reserva?`)) return
     setActionLoading(id + newStatus)
     try {
       await fetch('/api/admin/reservations', {
@@ -379,7 +380,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                     <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Zona / Mesa</th>
                     <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Estado</th>
                     <th className="text-left px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Notas</th>
-                    {!readOnly && <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>}
+                    <th className="text-right px-4 py-3 text-gray-500 dark:text-zinc-400 font-medium">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-zinc-800">
@@ -404,6 +405,24 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                       <td className="px-4 py-3 text-gray-400 dark:text-zinc-500 text-xs italic max-w-[140px] truncate">
                         {r.notes || ''}
                       </td>
+                      {readOnly && (
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {r.status === 'confirmed' && r.date <= todayKey && (
+                              <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
+                                className="text-xs px-2 py-1 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition">
+                                No se presentó
+                              </button>
+                            )}
+                            {r.status === 'no_show' && (
+                              <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}
+                                className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white disabled:opacity-50 transition">
+                                ↩ Deshacer
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
                       {!readOnly && (
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
@@ -453,6 +472,18 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                     <div>{r.zone ?? '—'} · Mesa: {(r.table_ids ?? []).join(', ') || '—'}</div>
                     {r.notes && <div className="italic text-gray-400 dark:text-zinc-500 truncate">{r.notes}</div>}
                   </div>
+                  {readOnly && r.status === 'confirmed' && r.date <= todayKey && (
+                    <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
+                      className="w-full text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
+                      No se presentó
+                    </button>
+                  )}
+                  {readOnly && r.status === 'no_show' && (
+                    <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}
+                      className="w-full text-xs py-2 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
+                      ↩ Deshacer
+                    </button>
+                  )}
                   {!readOnly && (
                     <div className="flex gap-2 flex-wrap">
                       {r.status === 'pending' && (
