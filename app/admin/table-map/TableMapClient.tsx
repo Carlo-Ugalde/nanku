@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import AdminNav from '../components/AdminNav'
+import ChangeTableModal from '../reservations/ChangeTableModal'
 import {
   type Reservation,
   STATUS_LABELS,
@@ -158,6 +159,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
   const [allRes,        setAllRes]        = useState<Reservation[]>([])
   const [loading,       setLoading]       = useState(true)
   const [modalTable,    setModalTable]    = useState<string | null>(null)
+  const [movingRes,     setMovingRes]     = useState<Reservation | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
   // ── Data fetching ──────────────────────────────────────────────────────────
@@ -491,6 +493,13 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                           <p className="text-gray-400 dark:text-zinc-500 text-xs italic border-t border-gray-200 dark:border-zinc-700 pt-2 mt-2">{res.notes}</p>
                         )}
 
+                        {readOnly && res.status === 'confirmed' && (
+                          <button onClick={() => { setMovingRes(res); setModalTable(null) }}
+                            className="w-full mt-3 text-xs py-2 rounded-lg border border-orange-500/40 text-orange-500 hover:bg-orange-500/10 transition">
+                            Cambiar mesa
+                          </button>
+                        )}
+
                         {/* Standard actions (non-arrival) */}
                         {!inArrival && !readOnly && (
                           <div className="flex gap-2 mt-3">
@@ -535,6 +544,14 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
             </div>
           </div>
         </div>
+      )}
+
+      {movingRes && (
+        <ChangeTableModal
+          reservation={movingRes}
+          onCancel={() => setMovingRes(null)}
+          onSaved={() => { setMovingRes(null); loadDay(date) }}
+        />
       )}
     </div>
   )

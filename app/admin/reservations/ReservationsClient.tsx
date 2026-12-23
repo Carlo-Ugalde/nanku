@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import AdminNav from '../components/AdminNav'
 import ConfirmTableModal from './ConfirmTableModal'
 import CancelModal from './CancelModal'
+import ChangeTableModal from './ChangeTableModal'
 import {
   type Reservation,
   type ReservationStatus,
@@ -78,6 +79,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
   const [status, setStatus]       = useState('')
   const [zone, setZone]           = useState('')
   const [search, setSearch]       = useState('')
+  const [movingRes, setMovingRes] = useState<Reservation | null>(null)
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -408,6 +410,12 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                       {readOnly && (
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1.5">
+                            {r.status === 'confirmed' && (
+                              <button onClick={() => setMovingRes(r)}
+                                className="text-xs px-2 py-1 rounded-md border border-orange-500/40 text-orange-500 hover:bg-orange-500/10 transition">
+                                Cambiar mesa
+                              </button>
+                            )}
                             {r.status === 'confirmed' && r.date <= todayKey && (
                               <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
                                 className="text-xs px-2 py-1 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition">
@@ -472,6 +480,12 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                     <div>{r.zone ?? '—'} · Mesa: {(r.table_ids ?? []).join(', ') || '—'}</div>
                     {r.notes && <div className="italic text-gray-400 dark:text-zinc-500 truncate">{r.notes}</div>}
                   </div>
+                  {readOnly && r.status === 'confirmed' && (
+                    <button onClick={() => setMovingRes(r)}
+                      className="w-full text-xs py-2 mb-2 rounded-md border border-orange-500/40 text-orange-500 transition">
+                      Cambiar mesa
+                    </button>
+                  )}
                   {readOnly && r.status === 'confirmed' && r.date <= todayKey && (
                     <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
                       className="w-full text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
@@ -541,6 +555,14 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
           reservation={confirmingRes}
           onCancel={() => setConfirmingRes(null)}
           onConfirmed={handleConfirmed}
+        />
+      )}
+
+      {movingRes && (
+        <ChangeTableModal
+          reservation={movingRes}
+          onCancel={() => setMovingRes(null)}
+          onSaved={() => { setMovingRes(null); fetchData() }}
         />
       )}
 

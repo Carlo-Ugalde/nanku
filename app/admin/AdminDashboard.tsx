@@ -8,6 +8,7 @@ import LiveMusicManager, { type Artist, type ScheduleDay, type WeeklyEvent } fro
 import AdminNav from './components/AdminNav'
 import ConfirmTableModal from './reservations/ConfirmTableModal'
 import CancelModal from './reservations/CancelModal'
+import ChangeTableModal from './reservations/ChangeTableModal'
 import {
   type Reservation,
   type ReservationStatus,
@@ -164,6 +165,7 @@ export default function AdminDashboard({
   const [pendingLoading, setPendingLoading] = useState(true)
   const [confirmingRes, setConfirmingRes] = useState<Reservation | null>(null)
   const [cancelingRes, setCancelingRes]   = useState<Reservation | null>(null)
+  const [movingRes, setMovingRes]         = useState<Reservation | null>(null)
 
   const fetchPending = useCallback(async () => {
     setPendingLoading(true)
@@ -501,6 +503,14 @@ export default function AdminDashboard({
                           </td>
                           {readOnly && <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5">
+                              {r.status === 'confirmed' && (
+                                <button
+                                  onClick={() => setMovingRes(r)}
+                                  className="text-xs px-2 py-1 rounded-md border border-orange-500/40 text-orange-500 hover:bg-orange-500/10 transition"
+                                >
+                                  Cambiar mesa
+                                </button>
+                              )}
                               {r.status === 'confirmed' && currentDate <= todayCR() && (
                                 <button
                                   onClick={() => changeStatus(r.id, 'no_show')}
@@ -586,6 +596,12 @@ export default function AdminDashboard({
                         <span>{formatTimeCR(r.time)} · {r.party_size} pax</span>
                         <span>{r.zone ?? '—'} · {(r.table_ids ?? []).join(', ') || '—'}</span>
                       </div>
+                      {readOnly && r.status === 'confirmed' && (
+                        <button onClick={() => setMovingRes(r)}
+                          className="w-full text-xs py-2 mb-2 rounded-md border border-orange-500/40 text-orange-500 transition">
+                          Cambiar mesa
+                        </button>
+                      )}
                       {readOnly && r.status === 'confirmed' && currentDate <= todayCR() && (
                         <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
                           className="w-full text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
@@ -642,6 +658,14 @@ export default function AdminDashboard({
           reservation={confirmingRes}
           onCancel={() => setConfirmingRes(null)}
           onConfirmed={handleConfirmed}
+        />
+      )}
+
+      {movingRes && (
+        <ChangeTableModal
+          reservation={movingRes}
+          onCancel={() => setMovingRes(null)}
+          onSaved={() => { setMovingRes(null); fetchDay(currentDate) }}
         />
       )}
 

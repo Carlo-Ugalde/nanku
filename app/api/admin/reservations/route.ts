@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authorize } from '@/lib/auth'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { expandTableIds } from '@/lib/tables'
+import { parseTableChange, conflictingTables } from '@/lib/table-change'
 
 function svcClient() {
   return createServiceClient(
@@ -115,6 +116,43 @@ async function viewerAttendance(id: string, status: unknown) {
   return NextResponse.json({ success: true })
 }
 
+// ── Admin and viewer: move a confirmed reservation ─────────
+// Changes zone and tables only. No guest notification fires from here.
+async function changeTables(id: string, requested: unknown) {
+  const change = parseTableChange(requested)
+  if (!change) return NextResponse.json({ error: 'Mesas inválidas' }, { status: 400 })
+
+  const { data: current, error: readError } = await svcClient()
+    .from('reservations').select('status,date,time').eq('id', id).single()
+  if (readError || !current) {
+    return NextResponse.json({ error: 'Reserva no encontrada' }, { status: 404 })
+  }
+  if (current.status !== 'confirmed') {
+    return NextResponse.json({ error: 'Solo se puede cambiar la mesa de una reserva confirmada' }, { status: 409 })
+  }
+
+  const { data: others, error: othersError } = await svcClient()
+    .from('reservations').select('time,table_ids')
+    .eq('date', current.date).eq('status', 'confirmed').neq('id', id)
+  if (othersError) return NextResponse.json({ error: othersError.message }, { status: 500 })
+
+  const taken = conflictingTables(change.tableIds, current.time, others ?? [])
+  if (taken.length) {
+    return NextResponse.json({ error: `Mesa ocupada a esa hora: ${taken.join(', ')}` }, { status: 409 })
+  }
+
+  const patch: Record<string, unknown> = {
+    table_ids: change.tableIds.length ? change.tableIds : null,
+    updated_at: new Date().toISOString(),
+  }
+  // Keep the zone the guest asked for while the party has no table.
+  if (change.zone) patch.zone = change.zone
+
+  const { error } = await svcClient().from('reservations').update(patch).eq('id', id).eq('status', 'confirmed')
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ success: true })
+}
+
 // ── PATCH — update status or full fields ───────────────────
 export async function PATCH(req: NextRequest) {
   const { role, denied } = await authorize('admin', 'viewer')
@@ -126,8 +164,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'ID requerido' }, { status: 400 })
   }
 
-  // Floor staff (viewer) may only flag attendance: confirmed <-> no_show.
-  // Nothing else, and no guest notification fires from here.
+  if (body.action === 'change_tables') return changeTables(id, body.table_ids)
+
+  // Besides tables (above), floor staff (viewer) may only flag attendance:
+  // confirmed <-> no_show. No guest notification fires from here.
   if (role === 'viewer') return viewerAttendance(id, body.status)
 
   // Full update (when name is present)
