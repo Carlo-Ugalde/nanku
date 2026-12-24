@@ -23,6 +23,7 @@ import {
   DINNER_SLOTS,
 } from '@/lib/tables'
 import { to24h } from '@/lib/time'
+import { heldAtSlot } from '@/lib/table-hold'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const ARRIVAL_WINDOW_MS = 20 * 60 * 1000
@@ -136,7 +137,7 @@ function TableCell({
       {t.capacity > 0 && <span className="text-[10px] opacity-50">{t.capacity}p</span>}
       {res && (
         <span className="text-[10px] mt-0.5 truncate max-w-full px-1 leading-tight">
-          {res.name}
+          {to24h(res.time)} · {res.name}
         </span>
       )}
       {countdown && (
@@ -201,8 +202,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
   const { tableMap, pendingMap } = useMemo(() => {
     const tMap: Record<string, Reservation> = {}
     const pMap: Record<string, Reservation> = {}
-    allRes
-      .filter(r => to24h(r.time) === selectedSlot && (r.status === 'confirmed' || r.status === 'pending'))
+    heldAtSlot(allRes, selectedSlot)
       .forEach(r => {
         ;(r.table_ids ?? []).forEach(tid => {
           if (r.status === 'confirmed') tMap[tid] = r
@@ -472,6 +472,10 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                           <div className="flex justify-between">
                             <span className="text-gray-500 dark:text-zinc-400">Nombre</span>
                             <span className="text-gray-900 dark:text-white font-medium">{res.name}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-500 dark:text-zinc-400">Hora</span>
+                            <span className="text-gray-700 dark:text-zinc-300">{formatTimeCR(res.time)}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-gray-500 dark:text-zinc-400">Personas</span>
