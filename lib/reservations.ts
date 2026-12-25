@@ -26,6 +26,7 @@ export type Reservation = {
   table_ids: string[] | null
   source: string | null         // 'web_form' | 'whatsapp' | 'phone' | 'walk_in'
   confirmed_at: string | null
+  arrived_at?: string | null
 }
 
 export type ReservationInput = {

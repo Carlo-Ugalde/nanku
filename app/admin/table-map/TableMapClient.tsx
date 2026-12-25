@@ -77,9 +77,10 @@ function pickSlot(dateStr: string, nowMs: number): string {
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type TableStatus = 'free' | 'pending' | 'upcoming' | 'arriving' | 'overdue'
+type TableStatus = 'free' | 'pending' | 'upcoming' | 'arriving' | 'overdue' | 'seated'
 
 const TABLE_STYLES: Record<TableStatus, string> = {
+  seated:   'border-violet-600     bg-violet-200   dark:bg-violet-900/60   text-violet-900  dark:text-violet-200',
   free:     'border-emerald-400/60 bg-emerald-50   dark:bg-emerald-950/30  text-emerald-700 dark:text-emerald-400',
   pending:  'border-amber-400/60   bg-amber-50     dark:bg-amber-950/30    text-amber-700   dark:text-amber-400',
   upcoming: 'border-sky-400/60     bg-sky-50       dark:bg-sky-950/30      text-sky-700     dark:text-sky-400',
@@ -250,6 +251,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
   function getStatus(id: string): TableStatus {
     const res = tableMap[id]
     if (!res) return pendingMap[id] ? 'pending' : 'free'
+    if (res.arrived_at) return 'seated'
     if (!isToday) return 'upcoming'
     const elapsed = now - crToMs(res.date, res.time)
     if (elapsed < 0)                  return 'upcoming'
@@ -259,7 +261,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
 
   function getCountdown(id: string): { text: string; urgent: boolean } | null {
     const res = tableMap[id] ?? pendingMap[id]
-    if (!res || !isToday) return null
+    if (!res || !isToday || res.arrived_at) return null
     const ms      = crToMs(res.date, res.time)
     const diff    = ms - now
     const elapsed = now - ms
@@ -278,6 +280,20 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ id, status }),
       })
+      setModalTable(null)
+      await loadDay(date)
+    } finally { setActionLoading(null) }
+  }
+
+  async function markArrived(id: string, arrived: boolean) {
+    setActionLoading(id + 'arrived')
+    try {
+      const r = await fetch('/api/admin/reservations', {
+        method:  'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ id, action: 'arrived', arrived }),
+      })
+      if (!r.ok) { alert('No se pudo guardar. Intente de nuevo.'); return }
       setModalTable(null)
       await loadDay(date)
     } finally { setActionLoading(null) }
@@ -385,6 +401,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
           <LegendDot color="border-sky-400     bg-sky-50"      label="Confirmada" />
           <LegendDot color="border-orange-500  bg-orange-50"   label="Llega ahora" />
           <LegendDot color="border-red-400     bg-red-50"      label="Sin confirmar" />
+          <LegendDot color="border-violet-600  bg-violet-200"  label="Llegaron" />
         </div>
 
         {/* ── Table grids ───────────────────────────────────────────────────── */}
@@ -485,10 +502,10 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                             <div className="flex gap-2">
                               {!readOnly && (
                               <button
-                                onClick={() => quickAction(res.id, 'confirmed')}
+                                onClick={() => markArrived(res.id, true)}
                                 disabled={!!actionLoading}
-                                className="flex-1 py-2 rounded-lg bg-emerald-500/10 border border-emerald-400/30 text-emerald-700 text-xs font-semibold hover:bg-emerald-500/20 disabled:opacity-50 transition">
-                                {actionLoading === res.id + 'confirmed' ? '…' : '✓ Sí llegaron'}
+                                className="flex-1 py-2 rounded-lg bg-violet-500/10 border border-violet-400/40 text-violet-700 text-xs font-semibold hover:bg-violet-500/20 disabled:opacity-50 transition">
+                                {actionLoading === res.id + 'arrived' ? '…' : '✓ Sí llegaron'}
                               </button>
                               )}
                               <button
@@ -499,6 +516,20 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                               </button>
                             </div>
                           </div>
+                        )}
+
+                        {/* Llegada: botón antes de la hora, o aviso si ya llegaron */}
+                        {!readOnly && isToday && res.status === 'confirmed' && (res.arrived_at || !inArrival) && (
+                          <button
+                            onClick={() => markArrived(res.id, !res.arrived_at)}
+                            disabled={!!actionLoading}
+                            className={`w-full mb-3 py-2 rounded-lg border text-xs font-semibold disabled:opacity-50 transition ${
+                              res.arrived_at
+                                ? 'bg-violet-600 border-violet-600 text-white'
+                                : 'bg-violet-500/10 border-violet-400/40 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20'
+                            }`}>
+                            {res.arrived_at ? '✓ Ya llegaron · tocar para deshacer' : '✓ Sí llegaron'}
+                          </button>
                         )}
 
                         {/* Reservation details */}

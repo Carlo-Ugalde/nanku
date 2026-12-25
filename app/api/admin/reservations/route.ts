@@ -13,7 +13,7 @@ function svcClient() {
 }
 
 // Viewers only get what the floor staff needs (no email or CRM ids).
-const VIEWER_COLUMNS = 'id,name,phone,phone_code,date,time,party_size,status,notes,zone,table_ids,created_at'
+const VIEWER_COLUMNS = 'id,name,phone,phone_code,date,time,party_size,status,notes,zone,table_ids,created_at,arrived_at'
 
 const VALID_STATUSES = ['pending', 'confirmed', 'cancelled', 'no_show']
 
@@ -169,6 +169,16 @@ export async function PATCH(req: NextRequest) {
   // Besides tables (above), floor staff (viewer) may only flag attendance:
   // confirmed <-> no_show. No guest notification fires from here.
   if (role === 'viewer') return viewerAttendance(id, body.status)
+
+  // Marca o desmarca la llegada. No cambia el estado ni avisa al cliente.
+  if (body.action === 'arrived') {
+    const now = new Date().toISOString()
+    const { error } = await svcClient().from('reservations')
+      .update({ arrived_at: body.arrived === false ? null : now, updated_at: now })
+      .eq('id', id).eq('status', 'confirmed')
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
 
   // Full update (when name is present)
   if (body.name !== undefined) {
