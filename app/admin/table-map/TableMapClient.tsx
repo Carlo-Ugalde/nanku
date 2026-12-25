@@ -28,6 +28,24 @@ import { heldAtSlot } from '@/lib/table-hold'
 // ─── Constants ────────────────────────────────────────────────────────────────
 const ARRIVAL_WINDOW_MS = 20 * 60 * 1000
 
+// Mesas unidas solo en ciertas fechas. Es únicamente visual: la disponibilidad
+// y la asignación siguen tratando cada mesa por separado.
+const MERGED_BY_DATE: Record<string, { id: string; ids: string[]; capacity: number }[]> = {
+  '2026-12-24': [
+    { id: '03-04TE', ids: ['03TE', '04TE'], capacity: 6 },
+    { id: '07-08TE', ids: ['07TE', '08TE'], capacity: 6 },
+  ],
+}
+
+function terrazaFor(dateStr: string): TableDef[] {
+  const merges = MERGED_BY_DATE[dateStr] ?? []
+  return TERRAZA_TABLES.flatMap(t => {
+    const m = merges.find(x => x.ids.includes(t.id))
+    if (!m) return [t]
+    return m.ids[0] === t.id ? [{ id: m.id, label: m.id, capacity: m.capacity }] : []
+  })
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function crToMs(dateStr: string, timeStr: string): number {
   const [y, mo, d] = dateStr.split('-').map(Number)
@@ -110,13 +128,14 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 }
 
 function TableCell({
-  t, wide = false, status, countdown, res, onClick,
+  t, wide = false, status, countdown, res, extra = [], onClick,
 }: {
   t: TableDef
   wide?: boolean
   status: TableStatus
   countdown: { text: string; urgent: boolean } | null
   res: Reservation | undefined
+  extra?: Reservation[]
   onClick: () => void
 }) {
   return (
@@ -140,6 +159,11 @@ function TableCell({
           {to24h(res.time)} · {res.name}
         </span>
       )}
+      {extra.map(r => (
+        <span key={r.id} className="text-[10px] truncate max-w-full px-1 leading-tight font-bold">
+          ⚠ {to24h(r.time)} · {r.name}
+        </span>
+      ))}
       {countdown && (
         <span className={`text-[9px] font-mono mt-0.5 ${countdown.urgent ? 'font-bold' : 'opacity-50'}`}>
           {countdown.text}
@@ -199,18 +223,26 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
     return c
   }, [allRes])
 
-  const { tableMap, pendingMap } = useMemo(() => {
+  const { tableMap, pendingMap, sharedMap } = useMemo(() => {
     const tMap: Record<string, Reservation> = {}
     const pMap: Record<string, Reservation> = {}
+    const all:  Record<string, Reservation[]> = {}
+    const merges = MERGED_BY_DATE[date] ?? []
     heldAtSlot(allRes, selectedSlot)
       .forEach(r => {
-        ;(r.table_ids ?? []).forEach(tid => {
+        const cells = new Set((r.table_ids ?? []).map(
+          tid => merges.find(m => m.ids.includes(tid))?.id ?? tid,
+        ))
+        cells.forEach(tid => {
+          ;(all[tid] ??= []).push(r)
           if (r.status === 'confirmed') tMap[tid] = r
           else                         pMap[tid] = r
         })
       })
-    return { tableMap: tMap, pendingMap: pMap }
-  }, [allRes, selectedSlot])
+    const shared: Record<string, Reservation[]> = {}
+    merges.forEach(m => { shared[m.id] = all[m.id] ?? [] })
+    return { tableMap: tMap, pendingMap: pMap, sharedMap: shared }
+  }, [allRes, selectedSlot, date])
 
   const isToday = date === today
 
@@ -260,13 +292,14 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
   // ── Modal data ─────────────────────────────────────────────────────────────
   // For the selected table: confirmed + pending reservations in current slot
   const modalReservations = modalTable
-    ? [tableMap[modalTable], pendingMap[modalTable]].filter(Boolean) as Reservation[]
+    ? sharedMap[modalTable]
+      ?? ([tableMap[modalTable], pendingMap[modalTable]].filter(Boolean) as Reservation[])
     : []
 
   const newResUrl = modalTable
     ? `/admin/new-reservation?date=${date}&time=${selectedSlot}&zone=${
         modalTable.endsWith('SA') ? 'salon' : 'terraza'
-      }&table=${modalTable}`
+      }&table=${modalTable.replace(/^(\d\d)-\d\d/, '$1')}`
     : '/admin/new-reservation'
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -377,8 +410,9 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
             <div className="rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-sm">
               <h2 className="text-orange-500 text-sm font-semibold uppercase tracking-wide mb-4">🌤 Terraza</h2>
               <div className="grid grid-cols-3 sm:grid-cols-7 gap-3">
-                {TERRAZA_TABLES.map(t => (
+                {terrazaFor(date).map(t => (
                   <TableCell key={t.id} t={t}
+                    extra={(sharedMap[t.id] ?? []).filter(r => r.id !== (tableMap[t.id] ?? pendingMap[t.id])?.id)}
                     status={getStatus(t.id)}
                     countdown={getCountdown(t.id)}
                     res={tableMap[t.id] ?? pendingMap[t.id]}
