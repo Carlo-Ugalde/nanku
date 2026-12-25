@@ -30,11 +30,14 @@ const ARRIVAL_WINDOW_MS = 20 * 60 * 1000
 
 // Mesas unidas solo en ciertas fechas. Es únicamente visual: la disponibilidad
 // y la asignación siguen tratando cada mesa por separado.
-const MERGED_BY_DATE: Record<string, { id: string; ids: string[]; capacity: number }[]> = {
-  '2026-12-24': [
-    { id: '03-04TE', ids: ['03TE', '04TE'], capacity: 6 },
-    { id: '07-08TE', ids: ['07TE', '08TE'], capacity: 6 },
-  ],
+const LIVE_MUSIC_LAYOUT = [
+  { id: '03-04TE', ids: ['03TE', '04TE'], capacity: 6 },
+  { id: '07-08TE', ids: ['07TE', '08TE'], capacity: 6 },
+]
+
+const MERGED_BY_DATE: Record<string, typeof LIVE_MUSIC_LAYOUT> = {
+  '2026-12-24': LIVE_MUSIC_LAYOUT,
+  '2026-12-25': LIVE_MUSIC_LAYOUT,
 }
 
 function terrazaFor(dateStr: string): TableDef[] {
