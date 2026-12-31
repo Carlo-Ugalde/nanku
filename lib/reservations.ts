@@ -27,6 +27,10 @@ export type Reservation = {
   source: string | null         // 'web_form' | 'whatsapp' | 'phone' | 'walk_in'
   confirmed_at: string | null
   arrived_at?: string | null
+  ad_source?: string | null     // 'google_ads'
+  ad_click_type?: string | null // 'gclid' | 'gbraid' | 'wbraid' | 'gad_source' | 'utm' | 'ga4_estimate'
+  bill_amount?: number | null
+  bill_currency?: string | null // 'CRC' | 'USD'
 }
 
 export type ReservationInput = {

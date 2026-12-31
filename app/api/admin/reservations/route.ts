@@ -3,6 +3,7 @@ import { authorize } from '@/lib/auth'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { expandTableIds } from '@/lib/tables'
 import { parseTableChange, conflictingTables } from '@/lib/table-change'
+import { parseBill } from '@/lib/ads-attribution'
 
 function svcClient() {
   return createServiceClient(
@@ -175,6 +176,17 @@ export async function PATCH(req: NextRequest) {
     const now = new Date().toISOString()
     const { error } = await svcClient().from('reservations')
       .update({ arrived_at: body.arrived === false ? null : now, updated_at: now })
+      .eq('id', id).eq('status', 'confirmed')
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
+
+  // Anota lo que consumió la mesa (ROI de anuncios). No cambia el estado ni avisa al cliente.
+  if (body.action === 'bill') {
+    const bill = parseBill(body.amount, body.currency)
+    if (!bill) return NextResponse.json({ error: 'Monto inválido' }, { status: 400 })
+    const { error } = await svcClient().from('reservations')
+      .update({ ...bill, updated_at: new Date().toISOString() })
       .eq('id', id).eq('status', 'confirmed')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })

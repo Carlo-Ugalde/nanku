@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { isClosedDate, isSlotClosed } from '@/lib/closed-days'
 import { runAutoAccept, isAutoAcceptEnabled } from '@/lib/auto-accept'
 import { normalizePhoneCode } from '@/lib/country-codes'
+import { AD_COOKIE, adColumns } from '@/lib/ads-attribution'
 
 export async function POST(request: NextRequest) {
   try {
@@ -86,6 +87,7 @@ export async function POST(request: NextRequest) {
       party_size,
       notes: notes?.trim() || null,
       status: 'pending',
+      ...adColumns(request.cookies.get(AD_COOKIE)?.value),
     })
 
     if (error) {

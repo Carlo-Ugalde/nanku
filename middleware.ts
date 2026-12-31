@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { AD_COOKIE, AD_COOKIE_MAX_AGE, adCookieFromUrl } from '@/lib/ads-attribution'
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -21,7 +22,18 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  return NextResponse.next({ request: { headers: requestHeaders } })
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
+
+  // Visitor arrived from a Google ad: remember it for the reservation form.
+  const isSite = !pathname.startsWith('/admin') && !pathname.startsWith('/api')
+  const adCookie = isSite ? adCookieFromUrl(request.nextUrl.searchParams) : null
+  if (adCookie) {
+    response.cookies.set(AD_COOKIE, adCookie, {
+      maxAge: AD_COOKIE_MAX_AGE, path: '/', httpOnly: true, secure: true, sameSite: 'lax',
+    })
+  }
+
+  return response
 }
 
 export const config = {

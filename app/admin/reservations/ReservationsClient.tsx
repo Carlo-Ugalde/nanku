@@ -8,6 +8,7 @@ import AdminNav from '../components/AdminNav'
 import ConfirmTableModal from './ConfirmTableModal'
 import CancelModal from './CancelModal'
 import ChangeTableModal from './ChangeTableModal'
+import { AdBadge, AdSummaryCard, BillField } from './AdBits'
 import {
   type Reservation,
   type ReservationStatus,
@@ -80,6 +81,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
   const [zone, setZone]           = useState('')
   const [search, setSearch]       = useState('')
   const [movingRes, setMovingRes] = useState<Reservation | null>(null)
+  const [adsOnly, setAdsOnly]     = useState(false)
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -132,15 +134,18 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
   // Client-side search filter
   useEffect(() => {
     const q = search.trim().toLowerCase()
+    const base = adsOnly ? rows.filter(r => r.ad_source === 'google_ads') : rows
     setFiltered(q
-      ? rows.filter(r =>
+      ? base.filter(r =>
           r.name.toLowerCase().includes(q) ||
           (r.phone ?? '').toLowerCase().includes(q)
         )
-      : rows
+      : base
     )
-    setPage(1)
-  }, [rows, search])
+  }, [rows, search, adsOnly])
+
+  // Back to page 1 when the filters change, not when the same list is reloaded after an edit.
+  useEffect(() => { setPage(1) }, [dateFrom, dateTo, status, zone, search, adsOnly])
 
   function handleSearch(val: string) {
     setSearch(val)
@@ -148,12 +153,13 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
   }
 
   function clearFilters() {
-    setDateFrom(''); setDateTo(''); setStatus(''); setZone(''); setSearch('')
+    setDateFrom(''); setDateTo(''); setStatus(''); setZone(''); setSearch(''); setAdsOnly(false)
   }
 
   // Pagination
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const todayKey   = todayCR()
+  useEffect(() => { if (totalPages && page > totalPages) setPage(totalPages) }, [page, totalPages])
   const pageRows   = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   async function changeStatus(id: string, newStatus: ReservationStatus) {
@@ -187,10 +193,11 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
   // CSV export
   function exportCSV() {
     if (!filtered.length) return
-    const headers = ['Fecha','Hora','Nombre','Email','Teléfono','Pax','Zona','Mesas','Estado','Notas','Origen']
+    const headers = ['Fecha','Hora','Nombre','Email','Teléfono','Pax','Zona','Mesas','Estado','Notas','Origen','Anuncio','Cuenta','Moneda']
     const csvRows = filtered.map(r => [
       r.date, r.time, r.name, r.email ?? '', r.phone ?? '', r.party_size,
-      r.zone ?? '', (r.table_ids ?? []).join(';'), r.status, (r.notes ?? '').replace(/\n/g,' '), r.source ?? ''
+      r.zone ?? '', (r.table_ids ?? []).join(';'), r.status, (r.notes ?? '').replace(/\n/g,' '), r.source ?? '',
+      r.ad_source ?? '', r.bill_amount ?? '', r.bill_currency ?? ''
     ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))
     const csv  = [headers.join(','), ...csvRows].join('\r\n')
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
@@ -274,7 +281,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                 <div key={r.id} className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
                     <div className="font-medium text-gray-900 dark:text-white text-sm truncate">
-                      {r.name}
+                      {r.name}<AdBadge reservation={r} />
                     </div>
                     <div className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 space-x-1.5">
                       <span>{formatDateCR(r.date)}</span>
@@ -357,11 +364,19 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
               onChange={e => handleSearch(e.target.value)}
               className="flex-1 bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm text-gray-700 dark:text-zinc-300 focus:outline-none focus:border-orange-500 placeholder-gray-400 dark:placeholder-zinc-600"
             />
+            {!readOnly && (
+              <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-zinc-400 whitespace-nowrap">
+                <input type="checkbox" checked={adsOnly} onChange={e => setAdsOnly(e.target.checked)} className="accent-orange-500" />
+                Solo Google Ads
+              </label>
+            )}
             <button onClick={clearFilters} className="px-3 py-2 rounded-lg border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white text-sm transition">
               Limpiar
             </button>
           </div>
         </div>
+
+        {!readOnly && !loading && <AdSummaryCard rows={filtered} />}
 
         {/* Table */}
         {loading ? (
@@ -392,7 +407,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                         <div className="text-gray-600 dark:text-zinc-400 text-xs">{formatDateCR(r.date)}</div>
                         <div className="text-gray-400 dark:text-zinc-500 text-xs font-mono">{formatTimeCR(r.time)}</div>
                       </td>
-                      <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{r.name}</td>
+                      <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{r.name}<AdBadge reservation={r} /></td>
                       <td className="px-4 py-3 text-gray-500 dark:text-zinc-400 text-xs font-mono">{r.phone || '—'}</td>
                       <td className="px-4 py-3 text-gray-600 dark:text-zinc-400 text-center">{r.party_size}</td>
                       <td className="px-4 py-3">
@@ -434,6 +449,9 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                       {!readOnly && (
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {r.ad_source === 'google_ads' && r.status === 'confirmed' && r.date <= todayKey && (
+                              <BillField reservation={r} onSaved={fetchData} />
+                            )}
                             {r.status === 'pending' && (
                               <button onClick={() => setConfirmingRes(r)}
                                 className="text-xs px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition">
@@ -468,7 +486,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                 <div key={r.id} className="p-4 bg-white dark:bg-zinc-900">
                   <div className="flex items-start justify-between mb-2">
                     <div>
-                      <div className="font-medium text-gray-900 dark:text-white">{r.name}</div>
+                      <div className="font-medium text-gray-900 dark:text-white">{r.name}<AdBadge reservation={r} /></div>
                       <div className="text-xs text-gray-400 dark:text-zinc-500 font-mono">{r.phone || '—'}</div>
                     </div>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${STATUS_STYLES[r.status]}`}>
@@ -500,6 +518,9 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                   )}
                   {!readOnly && (
                     <div className="flex gap-2 flex-wrap">
+                      {r.ad_source === 'google_ads' && r.status === 'confirmed' && r.date <= todayKey && (
+                        <BillField reservation={r} onSaved={fetchData} />
+                      )}
                       {r.status === 'pending' && (
                         <button onClick={() => setConfirmingRes(r)}
                           className="flex-1 text-xs py-2 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition">
