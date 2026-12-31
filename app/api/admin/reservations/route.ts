@@ -171,12 +171,19 @@ export async function PATCH(req: NextRequest) {
   // confirmed <-> no_show. No guest notification fires from here.
   if (role === 'viewer') return viewerAttendance(id, body.status)
 
-  // Marca o desmarca la llegada. No cambia el estado ni avisa al cliente.
+  // Marca o desmarca la llegada, sin avisar al cliente. Marcarla en un
+  // «No se presentó» devuelve la reserva a confirmada.
   if (body.action === 'arrived') {
     const now = new Date().toISOString()
-    const { error } = await svcClient().from('reservations')
-      .update({ arrived_at: body.arrived === false ? null : now, updated_at: now })
-      .eq('id', id).eq('status', 'confirmed')
+    const arrived = body.arrived !== false
+    const query = svcClient().from('reservations')
+      .update(arrived
+        ? { status: 'confirmed', arrived_at: now, updated_at: now }
+        : { arrived_at: null, updated_at: now })
+      .eq('id', id)
+    const { error } = await (arrived
+      ? query.in('status', ['confirmed', 'no_show'])
+      : query.eq('status', 'confirmed'))
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })
   }

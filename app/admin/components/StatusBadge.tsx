@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { attendanceFlag } from '@/lib/attendance'
 import { type Reservation, STATUS_LABELS, STATUS_STYLES, todayCR } from '@/lib/reservations'
+import ArrivedButton from './ArrivedButton'
 
 const FLAGS = {
   awaiting: { label: 'Pendiente por confirmar', style: 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300' },
@@ -34,11 +35,15 @@ export default function StatusBadge({
     } finally { setSaving(false) }
   }
 
+  // A «No se presentó» gets «Sí llegaron» to its right, to correct it.
+  const canArrive = canEdit && r.status === 'no_show' && r.date <= todayCR()
+
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <span className={`inline-flex gap-1 ${canArrive ? 'flex-row flex-wrap items-center' : 'flex-col items-start'}`}>
       <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${style}`}>
         {label}
       </span>
+      {canArrive && <ArrivedButton reservation={r} onSaved={onSaved} />}
       {flag && canEdit && (
         <button onClick={markConfirmed} disabled={saving}
           className="text-[11px] px-2 py-0.5 rounded-md border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-50 transition">

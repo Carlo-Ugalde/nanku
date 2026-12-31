@@ -18,6 +18,7 @@ import {
   addDays,
 } from '@/lib/reservations'
 import StatusBadge from './components/StatusBadge'
+import ArrivedButton from './components/ArrivedButton'
 
 function RescheduleTimer({ expiresAt }: { expiresAt: string }) {
   const [remaining, setRemaining] = useState(() =>
@@ -557,6 +558,9 @@ export default function AdminDashboard({
                                   {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
                                 </button>
                               )}
+                              {r.status === 'confirmed' && currentDate <= todayCR() && (
+                                <ArrivedButton reservation={r} onSaved={() => fetchDay(currentDate)} />
+                              )}
                               <Link
                                 href={`/admin/new-reservation?id=${r.id}`}
                                 className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:border-gray-300 transition"
@@ -627,6 +631,9 @@ export default function AdminDashboard({
                             className="flex-1 text-xs py-1.5 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
                             No se presentó
                           </button>
+                        )}
+                        {r.status === 'confirmed' && currentDate <= todayCR() && (
+                          <ArrivedButton reservation={r} onSaved={() => fetchDay(currentDate)} className="flex-1" />
                         )}
                         <Link href={`/admin/new-reservation?id=${r.id}`}
                           className="text-xs px-3 py-1.5 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition">
