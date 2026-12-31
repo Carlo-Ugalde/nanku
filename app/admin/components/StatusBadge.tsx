@@ -36,7 +36,7 @@ export default function StatusBadge({
   }
 
   // A «No se presentó» gets «Sí llegaron» to its right, to correct it.
-  const canArrive = canEdit && r.status === 'no_show' && r.date <= todayCR()
+  const canArrive = r.status === 'no_show' && r.date <= todayCR()
 
   return (
     <span className={`inline-flex gap-1 ${canArrive ? 'flex-row flex-wrap items-center' : 'flex-col items-start'}`}>

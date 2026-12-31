@@ -518,6 +518,9 @@ export default function AdminDashboard({
                                   {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
                                 </button>
                               )}
+                              {r.status === 'confirmed' && currentDate <= todayCR() && (
+                                <ArrivedButton reservation={r} onSaved={() => fetchDay(currentDate)} />
+                              )}
                               {r.status === 'no_show' && (
                                 <button
                                   onClick={() => changeStatus(r.id, 'confirmed')}
@@ -602,10 +605,13 @@ export default function AdminDashboard({
                         </button>
                       )}
                       {readOnly && r.status === 'confirmed' && currentDate <= todayCR() && (
-                        <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
-                          className="w-full text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
-                          {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
-                        </button>
+                        <div className="flex gap-2">
+                          <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
+                            className="flex-1 text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
+                            {actionLoading === r.id + 'no_show' ? '…' : 'No se presentó'}
+                          </button>
+                          <ArrivedButton reservation={r} onSaved={() => fetchDay(currentDate)} className="flex-1 py-2" />
+                        </div>
                       )}
                       {readOnly && r.status === 'no_show' && (
                         <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}

@@ -17,6 +17,7 @@ import {
   todayCR,
 } from '@/lib/reservations'
 import StatusBadge from '../components/StatusBadge'
+import ArrivedButton from '../components/ArrivedButton'
 
 const PAGE_SIZE = 20
 
@@ -434,6 +435,9 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                                 No se presentó
                               </button>
                             )}
+                            {r.status === 'confirmed' && r.date <= todayKey && (
+                              <ArrivedButton reservation={r} onSaved={fetchData} />
+                            )}
                             {r.status === 'no_show' && (
                               <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}
                                 className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-zinc-600 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white disabled:opacity-50 transition">
@@ -500,10 +504,13 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                     </button>
                   )}
                   {readOnly && r.status === 'confirmed' && r.date <= todayKey && (
-                    <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
-                      className="w-full text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
-                      No se presentó
-                    </button>
+                    <div className="flex gap-2">
+                      <button onClick={() => changeStatus(r.id, 'no_show')} disabled={!!actionLoading}
+                        className="flex-1 text-xs py-2 rounded-md bg-gray-100 dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 disabled:opacity-50 transition">
+                        No se presentó
+                      </button>
+                      <ArrivedButton reservation={r} onSaved={fetchData} className="flex-1 py-2" />
+                    </div>
                   )}
                   {readOnly && r.status === 'no_show' && (
                     <button onClick={() => changeStatus(r.id, 'confirmed')} disabled={!!actionLoading}

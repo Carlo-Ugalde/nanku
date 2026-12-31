@@ -154,6 +154,31 @@ async function changeTables(id: string, requested: unknown) {
   return NextResponse.json({ success: true })
 }
 
+// ── Admin and viewer: mark / unmark arrival ────────────────
+// No guest notification. On a «No se presentó» it also restores the booking.
+async function markArrival(id: string, arrived: boolean) {
+  const { data: current, error: readError } = await svcClient()
+    .from('reservations').select('date').eq('id', id).single()
+  if (readError || !current) {
+    return NextResponse.json({ error: 'Reserva no encontrada' }, { status: 404 })
+  }
+  if (arrived && current.date > todayCR()) {
+    return NextResponse.json({ error: 'No se puede marcar una reserva futura' }, { status: 400 })
+  }
+
+  const now = new Date().toISOString()
+  const query = svcClient().from('reservations')
+    .update(arrived
+      ? { status: 'confirmed', arrived_at: now, updated_at: now }
+      : { arrived_at: null, updated_at: now })
+    .eq('id', id)
+  const { error } = await (arrived
+    ? query.in('status', ['confirmed', 'no_show'])
+    : query.eq('status', 'confirmed'))
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ success: true })
+}
+
 // ── PATCH — update status or full fields ───────────────────
 export async function PATCH(req: NextRequest) {
   const { role, denied } = await authorize('admin', 'viewer')
@@ -166,27 +191,11 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (body.action === 'change_tables') return changeTables(id, body.table_ids)
+  if (body.action === 'arrived') return markArrival(id, body.arrived !== false)
 
-  // Besides tables (above), floor staff (viewer) may only flag attendance:
-  // confirmed <-> no_show. No guest notification fires from here.
+  // Besides tables and arrivals (above), floor staff (viewer) may only flag
+  // attendance: confirmed <-> no_show. No guest notification fires from here.
   if (role === 'viewer') return viewerAttendance(id, body.status)
-
-  // Marca o desmarca la llegada, sin avisar al cliente. Marcarla en un
-  // «No se presentó» devuelve la reserva a confirmada.
-  if (body.action === 'arrived') {
-    const now = new Date().toISOString()
-    const arrived = body.arrived !== false
-    const query = svcClient().from('reservations')
-      .update(arrived
-        ? { status: 'confirmed', arrived_at: now, updated_at: now }
-        : { arrived_at: null, updated_at: now })
-      .eq('id', id)
-    const { error } = await (arrived
-      ? query.in('status', ['confirmed', 'no_show'])
-      : query.eq('status', 'confirmed'))
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    return NextResponse.json({ success: true })
-  }
 
   // El cliente confirmó por teléfono o WhatsApp en vez de usar el enlace. No avisa a nadie.
   if (body.action === 'attendance_confirmed') {

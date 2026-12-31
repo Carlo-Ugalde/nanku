@@ -508,14 +508,12 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                               </p>
                             )}
                             <div className="flex gap-2">
-                              {!readOnly && (
                               <button
                                 onClick={() => markArrived(res.id, true)}
                                 disabled={!!actionLoading}
                                 className="flex-1 py-2 rounded-lg bg-violet-500/10 border border-violet-400/40 text-violet-700 text-xs font-semibold hover:bg-violet-500/20 disabled:opacity-50 transition">
                                 {actionLoading === res.id + 'arrived' ? '…' : '✓ Sí llegaron'}
                               </button>
-                              )}
                               <button
                                 onClick={() => quickAction(res.id, 'no_show')}
                                 disabled={!!actionLoading}
@@ -527,7 +525,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                         )}
 
                         {/* Llegada: botón antes de la hora, o aviso si ya llegaron */}
-                        {!readOnly && isToday && res.status === 'confirmed' && (res.arrived_at || !inArrival) && (
+                        {isToday && res.status === 'confirmed' && (res.arrived_at || !inArrival) && (
                           <button
                             onClick={() => markArrived(res.id, !res.arrived_at)}
                             disabled={!!actionLoading}
