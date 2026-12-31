@@ -12,13 +12,12 @@ import ChangeTableModal from './reservations/ChangeTableModal'
 import {
   type Reservation,
   type ReservationStatus,
-  STATUS_LABELS,
-  STATUS_STYLES,
   todayCR,
   formatDateCR,
   formatTimeCR,
   addDays,
 } from '@/lib/reservations'
+import StatusBadge from './components/StatusBadge'
 
 function RescheduleTimer({ expiresAt }: { expiresAt: string }) {
   const [remaining, setRemaining] = useState(() =>
@@ -492,9 +491,7 @@ export default function AdminDashboard({
                             {(r.table_ids ?? []).join(', ') || '—'}
                           </td>
                           <td className="px-4 py-3">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${STATUS_STYLES[r.status]}`}>
-                              {STATUS_LABELS[r.status]}
-                            </span>
+                            <StatusBadge reservation={r} canEdit={!readOnly} onSaved={() => fetchDay(currentDate)} />
                             {r.status === 'reschedule_proposed' && proposalExpiry.get(r.id) && (
                               <div className="mt-1">
                                 <RescheduleTimer expiresAt={proposalExpiry.get(r.id)!} />
@@ -584,9 +581,7 @@ export default function AdminDashboard({
                           <div className="text-gray-400 dark:text-zinc-500 text-xs font-mono">{r.phone}</div>
                         </div>
                         <div className="flex flex-col items-end gap-0.5">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${STATUS_STYLES[r.status]}`}>
-                            {STATUS_LABELS[r.status]}
-                          </span>
+                          <StatusBadge reservation={r} canEdit={!readOnly} onSaved={() => fetchDay(currentDate)} />
                           {r.status === 'reschedule_proposed' && proposalExpiry.get(r.id) && (
                             <RescheduleTimer expiresAt={proposalExpiry.get(r.id)!} />
                           )}

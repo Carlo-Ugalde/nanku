@@ -14,7 +14,7 @@ function svcClient() {
 }
 
 // Viewers only get what the floor staff needs (no email or CRM ids).
-const VIEWER_COLUMNS = 'id,name,phone,phone_code,date,time,party_size,status,notes,zone,table_ids,created_at,arrived_at'
+const VIEWER_COLUMNS = 'id,name,phone,phone_code,date,time,party_size,status,notes,zone,table_ids,created_at,arrived_at,attendance_status'
 
 const VALID_STATUSES = ['pending', 'confirmed', 'cancelled', 'no_show']
 
@@ -176,6 +176,16 @@ export async function PATCH(req: NextRequest) {
     const now = new Date().toISOString()
     const { error } = await svcClient().from('reservations')
       .update({ arrived_at: body.arrived === false ? null : now, updated_at: now })
+      .eq('id', id).eq('status', 'confirmed')
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
+
+  // El cliente confirmó por teléfono o WhatsApp en vez de usar el enlace. No avisa a nadie.
+  if (body.action === 'attendance_confirmed') {
+    const now = new Date().toISOString()
+    const { error } = await svcClient().from('reservations')
+      .update({ attendance_status: 'confirmed', attendance_responded_at: now, updated_at: now })
       .eq('id', id).eq('status', 'confirmed')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })

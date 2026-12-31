@@ -12,12 +12,11 @@ import { AdBadge, AdSummaryCard, BillField } from './AdBits'
 import {
   type Reservation,
   type ReservationStatus,
-  STATUS_LABELS,
-  STATUS_STYLES,
   formatDateCR,
   formatTimeCR,
   todayCR,
 } from '@/lib/reservations'
+import StatusBadge from '../components/StatusBadge'
 
 const PAGE_SIZE = 20
 
@@ -415,9 +414,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                         <div className="text-gray-400 dark:text-zinc-500 text-xs font-mono">{(r.table_ids ?? []).join(', ') || '—'}</div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${STATUS_STYLES[r.status]}`}>
-                          {STATUS_LABELS[r.status]}
-                        </span>
+                        <StatusBadge reservation={r} canEdit={!readOnly} onSaved={fetchData} />
                       </td>
                       <td className="px-4 py-3 text-gray-400 dark:text-zinc-500 text-xs italic max-w-[140px] truncate">
                         {r.notes || ''}
@@ -489,9 +486,7 @@ export default function ReservationsClient({ userEmail, readOnly }: { userEmail:
                       <div className="font-medium text-gray-900 dark:text-white">{r.name}<AdBadge reservation={r} /></div>
                       <div className="text-xs text-gray-400 dark:text-zinc-500 font-mono">{r.phone || '—'}</div>
                     </div>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${STATUS_STYLES[r.status]}`}>
-                      {STATUS_LABELS[r.status]}
-                    </span>
+                    <StatusBadge reservation={r} canEdit={!readOnly} onSaved={fetchData} />
                   </div>
                   <div className="text-xs text-gray-500 dark:text-zinc-400 mb-3 space-y-0.5">
                     <div>{formatDateCR(r.date)} · {formatTimeCR(r.time)} · {r.party_size} pax</div>

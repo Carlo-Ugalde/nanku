@@ -72,6 +72,19 @@ export function formatDateLong(date: string, lang: Lang): string {
   })
 }
 
+// What the panel shows on top of a confirmed reservation. It is derived, never stored in
+// `status`: the guest's link and the table availability both require 'confirmed'.
+export type AttendanceFlag = 'awaiting' | 'change'
+
+export function attendanceFlag(
+  r: { status: string; date: string; attendance_status?: string | null },
+  today: string,
+): AttendanceFlag | null {
+  if (!canRespond(r, today)) return null
+  if (r.attendance_status === 'needs_change') return 'change'
+  return r.attendance_status ? null : 'awaiting'
+}
+
 export const COPY = {
   en: {
     title: 'Please confirm your reservation',

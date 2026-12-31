@@ -8,13 +8,13 @@ import AdminNav from '../components/AdminNav'
 import ChangeTableModal from '../reservations/ChangeTableModal'
 import {
   type Reservation,
-  STATUS_LABELS,
-  STATUS_STYLES,
   todayCR,
   formatTimeCR,
   formatDateCR,
   addDays,
 } from '@/lib/reservations'
+import { attendanceFlag } from '@/lib/attendance'
+import StatusBadge from '../components/StatusBadge'
 import {
   type TableDef,
   SALON_TABLES,
@@ -38,6 +38,7 @@ const LIVE_MUSIC_LAYOUT = [
 const MERGED_BY_DATE: Record<string, typeof LIVE_MUSIC_LAYOUT> = {
   '2026-12-24': LIVE_MUSIC_LAYOUT,
   '2026-12-25': LIVE_MUSIC_LAYOUT,
+  '2026-12-31': LIVE_MUSIC_LAYOUT,
 }
 
 function terrazaFor(dateStr: string): TableDef[] {
@@ -80,12 +81,13 @@ function pickSlot(dateStr: string, nowMs: number): string {
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type TableStatus = 'free' | 'pending' | 'upcoming' | 'arriving' | 'overdue' | 'seated'
+type TableStatus = 'free' | 'pending' | 'upcoming' | 'arriving' | 'overdue' | 'seated' | 'unconfirmed'
 
 const TABLE_STYLES: Record<TableStatus, string> = {
   seated:   'border-violet-600     bg-violet-200   dark:bg-violet-900/60   text-violet-900  dark:text-violet-200',
   free:     'border-emerald-400/60 bg-emerald-50   dark:bg-emerald-950/30  text-emerald-700 dark:text-emerald-400',
   pending:  'border-amber-400/60   bg-amber-50     dark:bg-amber-950/30    text-amber-700   dark:text-amber-400',
+  unconfirmed: 'border-fuchsia-500 bg-fuchsia-50 dark:bg-fuchsia-950/30 text-fuchsia-700 dark:text-fuchsia-300',
   upcoming: 'border-sky-400/60     bg-sky-50       dark:bg-sky-950/30      text-sky-700     dark:text-sky-400',
   arriving: 'border-orange-500     bg-orange-50    dark:bg-orange-950/30   text-orange-600  dark:text-orange-400',
   overdue:  'border-red-400/70     bg-red-50       dark:bg-red-950/30      text-red-600     dark:text-red-400',
@@ -255,9 +257,10 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
     const res = tableMap[id]
     if (!res) return pendingMap[id] ? 'pending' : 'free'
     if (res.arrived_at) return 'seated'
-    if (!isToday) return 'upcoming'
+    const later = attendanceFlag(res, today) === 'awaiting' ? 'unconfirmed' : 'upcoming'
+    if (!isToday) return later
     const elapsed = now - crToMs(res.date, res.time)
-    if (elapsed < 0)                  return 'upcoming'
+    if (elapsed < 0)                  return later
     if (elapsed <= ARRIVAL_WINDOW_MS) return 'arriving'
     return 'overdue'
   }
@@ -402,8 +405,9 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
           <LegendDot color="border-emerald-400 bg-emerald-50"  label="Libre" />
           <LegendDot color="border-amber-400   bg-amber-50"    label="Pendiente" />
           <LegendDot color="border-sky-400     bg-sky-50"      label="Confirmada" />
+          <LegendDot color="border-fuchsia-500 bg-fuchsia-50"  label="Pendiente por confirmar" />
           <LegendDot color="border-orange-500  bg-orange-50"   label="Llega ahora" />
-          <LegendDot color="border-red-400     bg-red-50"      label="Sin confirmar" />
+          <LegendDot color="border-red-400     bg-red-50"      label="Hora vencida" />
           <LegendDot color="border-violet-600  bg-violet-200"  label="Llegaron" />
         </div>
 
@@ -555,9 +559,7 @@ export default function TableMapClient({ userEmail, readOnly }: { userEmail: str
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-gray-500 dark:text-zinc-400">Estado</span>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${STATUS_STYLES[res.status]}`}>
-                              {STATUS_LABELS[res.status]}
-                            </span>
+                            <StatusBadge reservation={res} canEdit={!readOnly} onSaved={() => loadDay(date)} />
                           </div>
                         </div>
 

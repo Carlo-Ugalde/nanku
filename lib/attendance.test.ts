@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ARRIVAL_GRACE_MINUTES, CHANGE_REASONS, COPY, NOTE_MAX_LENGTH,
-  buildChangeNote, canRespond, formatDateLong, isUuid, parseLang, parseNote, parseReason, parseResponse,
+  attendanceFlag, buildChangeNote, canRespond, formatDateLong, isUuid, parseLang, parseNote, parseReason, parseResponse,
 } from './attendance'
 
 test('only a real uuid is accepted as a link id', () => {
@@ -87,4 +87,14 @@ test('both languages have the same copy keys and every reason has a label', () =
     assert.ok((COPY.en.reasons as Record<string, string>)[key], `en ${key}`)
     assert.ok((COPY.es.reasons as Record<string, string>)[key], `es ${key}`)
   }
+})
+
+test('the panel flag only shows on confirmed campaign reservations still ahead', () => {
+  const r = { status: 'confirmed', date: '2026-12-31', attendance_status: null as string | null }
+  assert.equal(attendanceFlag(r, '2026-12-30'), 'awaiting')
+  assert.equal(attendanceFlag({ ...r, attendance_status: 'needs_change' }, '2026-12-30'), 'change')
+  assert.equal(attendanceFlag({ ...r, attendance_status: 'confirmed' }, '2026-12-30'), null)
+  assert.equal(attendanceFlag({ ...r, status: 'cancelled' }, '2026-12-30'), null)
+  assert.equal(attendanceFlag({ ...r, date: '2026-12-25' }, '2026-12-30'), null)
+  assert.equal(attendanceFlag({ ...r, date: '2026-12-30' }, '2026-12-30'), null)
 })
