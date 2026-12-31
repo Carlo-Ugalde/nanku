@@ -38,7 +38,8 @@ const LIVE_MUSIC_LAYOUT = [
 const MERGED_BY_DATE: Record<string, typeof LIVE_MUSIC_LAYOUT> = {
   '2026-12-24': LIVE_MUSIC_LAYOUT,
   '2026-12-25': LIVE_MUSIC_LAYOUT,
-  '2026-12-31': LIVE_MUSIC_LAYOUT,
+  // El 31 la 03TE y la 04TE van separadas.
+  '2026-12-31': LIVE_MUSIC_LAYOUT.filter(m => m.id !== '03-04TE'),
 }
 
 function terrazaFor(dateStr: string): TableDef[] {
